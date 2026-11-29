@@ -222,7 +222,7 @@ V.welcome = () => {
   <section class="grid g5">${peek.map(tile).join('')}<a class="tile" href="#/story/${STORIES[0].id}"><div class="cover" aria-hidden="true">${storyCover(STORIES[0])}</div><div class="tb"><h3>${STORIES[0].t}</h3><span class="play" style="background:${STORIES[0].cover}">▶ Watch</span></div></a></section>
 
   <section class="card l-quote">${lambSVG()}<div><p class="l-q">"Mothers in the Maasai Mara already teach beadwork, herding, songs and respect. Enkaji Play adds a little play to the day they already have."</p>
-    <div class="row">${TEAM.map(t => AV(t.k === 'biz' ? 'ruth' : t.k, t.role, t.av.wrap + '33')).join('')}<a href="#/team">Meet the team →</a></div></div></section>
+    <div class="row"><a class="btn alt" href="#/guide">📝 Facilitators: make your own guide →</a></div></div></section>
 
   <section class="l-final"><h2>Start today. Five minutes. Six bricks.</h2><p>Open it once with signal and it keeps working offline. Install it on your phone like an app.</p>
     <div class="l-ctas"><button class="btn big install-big" data-install>📲 Install the app</button><a class="btn big install-big" data-apk href="${APK_URL}">🤖 Download Android APK</a><a class="btn big" href="#/games">▶ Play now</a><a class="btn big alt" href="#/mothers">👩🏾 I'm a Mama</a><a class="btn big alt" href="#/training">🎓 I'm a facilitator</a></div></section>
@@ -339,7 +339,7 @@ V.home = () => {
     <a class="card entry" href="#/stories"><span class="em">📖</span><div><h3>Mara Stories</h3><p class="mute small" style="margin:0">Animated, read-aloud stories with a brick challenge.</p></div></a>
     <a class="card entry" href="#/activities"><span class="em">🧱</span><div><h3>Brick Play</h3><p class="mute small" style="margin:0">${ACTIVITIES.length} activities for home and school.</p></div></a>
     <a class="card entry" href="#/bricks"><span class="em">🌈</span><div><h3>What is Six Bricks?</h3><p class="mute small" style="margin:0">The six colours, the rules and the Home Play Circle.</p></div></a>
-    <a class="card entry" href="#/team"><span class="em">🤝</span><div><h3>Meet the Team</h3><p class="mute small" style="margin:0">Our six facilitators and their strands.</p></div></a>
+    <a class="card entry" href="#/guide"><span class="em">📝</span><div><h3>My Facilitator Guide</h3><p class="mute small" style="margin:0">Fill in your details and get a plan for your own group.</p></div></a>
   </div>`;
 };
 V.home.after = () => document.querySelectorAll('[data-role]').forEach(a => a.addEventListener('click', e => { if (e.target.closest('[data-say]')) { e.preventDefault(); return; } S.role = a.dataset.role; save(); }));
@@ -377,10 +377,9 @@ V.activities.after = () => document.querySelectorAll('[data-f]').forEach(b => b.
 V.activity = id => {
   const a = ACT[id]; if (!a) return V.notfound();
   const d = DOMAINS[a.dom], all = [a.t, ...a.steps.map((s, i) => `Step ${i + 1}. ${s}`)].join(' ');
-  const team = a.by && TEAM.find(t => t.k === a.by);
   return `<a href="#/activities" class="mute no-print">← All brick play</a>
   <div class="row" style="justify-content:space-between;margin:10px 0"><h1 style="margin:0">${a.t}</h1>${listenBtn(all, 'en', '🔊 Listen to all steps')}</div>
-  <div class="row" style="margin-bottom:14px">${pill(d.c, d.icon + ' ' + d.t)}<span class="pill">${AGES[a.age]}</span><span class="pill">⏱ ${a.mins} min</span>${team ? `<span class="pill">Led by: ${team.name || team.role}</span>` : ''}</div>
+  <div class="row" style="margin-bottom:14px">${pill(d.c, d.icon + ' ' + d.t)}<span class="pill">${AGES[a.age]}</span><span class="pill">⏱ ${a.mins} min</span></div>
   <div class="grid g2">
     <div class="card demo"><h3>Watch the demo</h3><div id="demo">${buildSVG(a.demo, { u: 22, anim: true })}</div><button class="btn alt" id="replay">▶ Play again</button></div>
     <div class="card"><h3>You need</h3><p>🧱 ${a.mat}</p><h3>No bricks?</h3><p>🏡 ${a.local}</p>${a.maa ? `<h3>Tip</h3><p>💡 ${a.maa}</p>` : ''}</div>
@@ -521,15 +520,146 @@ V.mothers.after = () => {
   });
 };
 
+// ---------- My Facilitator Guide: a facilitator fills in their own details and gets a tailored guide ----------
+// Follows the Six Bricks approach (Care for Education) and Kenya's Competency-Based Education (CBE).
+// Details stay on this device (localStorage), like everything else in Enkaji Play.
+// Each activity domain, the CBE learning area it serves and the core competency it practises.
+const GUIDE_CBE = {
+  num: { area: 'Mathematical Activities', comp: 'Critical Thinking and Problem Solving', watch: 'Counts bricks one by one and says how many (1-10, then to 20).' },
+  lit: { area: 'Language Activities', comp: 'Communication and Collaboration', watch: 'Names the colours and tells what they built, in one or two languages.' },
+  per: { area: 'Mathematical Activities (shape, pattern and memory)', comp: 'Learning to Learn', watch: 'Copies a 3 to 6 brick model from memory and spots what is different.' },
+  phy: { area: 'Psychomotor and Creative Activities', comp: 'Self-efficacy', watch: 'Picks up, presses and balances bricks with steady hands.' },
+  sel: { area: 'Social and emotional skills, and values', comp: 'Citizenship', watch: 'Waits for a turn, shares bricks and helps a friend.' },
+  cre: { area: 'Creative Activities', comp: 'Creativity and Imagination', watch: 'Builds something new and tells a story about it.' },
+  code: { area: 'Mathematical Activities (sequencing and logic)', comp: 'Digital Literacy', watch: 'Gives steps in the right order and fixes a mistake.' },
+};
+const GUIDE_ROLES = ['ECDE (pre-primary) teacher', 'Lower primary teacher (Grade 1-3)', 'Community facilitator', 'Mother Who Teaches or parent', 'Other'];
+const GUIDE_LEVELS = { little: 'PP1-PP2 (4-5 years)', starter: 'Grade 1-3 (6-8 years)', mixed: 'A mixed group (4-8 years)' };
+const GUIDE_PLACES = ['Classroom', 'Outdoors, under a tree', "Children's homes", 'Community centre or church'];
+const GUIDE_DEF = { name: '', place: '', role: GUIDE_ROLES[2], level: 'little', size: 20, sets: 10, mins: 30, days: 3, weeks: 4, where: GUIDE_PLACES[0], langs: ['Maa', 'Kiswahili', 'English'], focus: ['num', 'lit', 'per', 'sel'], mothers: true, inclusion: false };
+const guideData = () => ({ ...GUIDE_DEF, ...(S.guide || {}) });
+
+V.guide = () => {
+  const g = guideData(), made = !!(S.guide && S.guide.name);
+  const opt = (list, cur) => list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const chk = (name, val, on, label) => `<label class="gchk"><input type="checkbox" name="${name}" value="${esc(val)}" ${on ? 'checked' : ''}> ${label}</label>`;
+  return `<div class="no-print"><a href="#/training" class="mute">← Training</a>
+  <h1 style="margin-top:10px">My Facilitator Guide</h1>
+  <p class="mute" style="max-width:720px">Tell us about you and your children. Enkaji Play makes a guide just for your group, following the <b>Six Bricks</b> approach from Care for Education and Kenya's <b>Competency-Based Education (CBE)</b>. Your details stay on this phone.</p>
+  <form class="card gform" id="gform">
+    <div class="grid g2">
+      <label>Your name<input name="name" required maxlength="60" value="${esc(g.name)}" placeholder="e.g. Grace Naisiae"></label>
+      <label>Where you facilitate<input name="place" maxlength="80" value="${esc(g.place)}" placeholder="School, village or centre"></label>
+      <label>You work as<select name="role">${opt(GUIDE_ROLES, g.role)}</select></label>
+      <label>Your children<select name="level">${Object.entries(GUIDE_LEVELS).map(([k, t]) => `<option value="${k}" ${k === g.level ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Children in your group<input name="size" type="number" min="1" max="80" value="${g.size}"></label>
+      <label>Six Bricks sets you have<input name="sets" type="number" min="0" max="80" value="${g.sets}"></label>
+      <label>Minutes per session<select name="mins">${[10, 20, 30, 40].map(m => `<option ${m == g.mins ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+      <label>Sessions per week<select name="days">${[1, 2, 3, 4, 5].map(d => `<option ${d == g.days ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+      <label>Weeks to plan<select name="weeks">${[2, 4, 6, 8].map(w => `<option ${w == g.weeks ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+      <label>Where you meet<select name="where">${opt(GUIDE_PLACES, g.where)}</select></label>
+    </div>
+    <fieldset><legend>Languages your children speak</legend>${['Maa', 'Kiswahili', 'English'].map(l => chk('langs', l, g.langs.includes(l), l)).join('')}</fieldset>
+    <fieldset><legend>What you want to grow (CBE learning areas)</legend>${Object.entries(GUIDE_CBE).map(([k, c]) => chk('focus', k, g.focus.includes(k), `${DOMAINS[k].icon} ${DOMAINS[k].t} <small class="mute">(${c.area})</small>`)).join('')}</fieldset>
+    <fieldset><legend>Also include</legend>${chk('mothers', '1', g.mothers, "A monthly Mama's Circle with mothers")}${chk('inclusion', '1', g.inclusion, 'Children with special needs in my group')}</fieldset>
+    <div class="row"><button class="btn big" type="submit">📝 ${made ? 'Update my guide' : 'Make my guide'}</button>${made ? '<button class="btn alt" type="button" onclick="print()">🖨️ Print or save as PDF</button>' : ''}</div>
+  </form></div>
+  <div id="guideOut">${made ? guideHTML(g) : ''}</div>`;
+};
+V.guide.after = () => {
+  const f = $('#gform'); if (!f) return;
+  f.onsubmit = e => {
+    e.preventDefault();
+    const d = new FormData(f), num = (k, lo, hi) => Math.max(lo, Math.min(hi, parseInt(d.get(k), 10) || lo));
+    S.guide = {
+      name: String(d.get('name') || '').trim().slice(0, 60), place: String(d.get('place') || '').trim().slice(0, 80),
+      role: d.get('role'), level: d.get('level'), size: num('size', 1, 80), sets: num('sets', 0, 80), mins: num('mins', 10, 40), days: num('days', 1, 5), weeks: num('weeks', 2, 8),
+      where: d.get('where'), langs: d.getAll('langs'), focus: d.getAll('focus'), mothers: !!d.get('mothers'), inclusion: !!d.get('inclusion'),
+    };
+    if (!S.guide.focus.length) S.guide.focus = ['num', 'lit'];
+    save(); badge('guide'); render();
+    setTimeout(() => $('#guideOut')?.scrollIntoView({ behavior: 'smooth' }), 80);
+  };
+};
+V.team = V.guide; V.team.after = V.guide.after; // old links to the Team page land here
+
+function guideHTML(g) {
+  // Activities that suit the children's level and the chosen focus, cycled across the plan.
+  const ages = g.level === 'mixed' ? ['little', 'starter', 'both'] : [g.level, 'both'];
+  let pool = ACTIVITIES.filter(a => ages.includes(a.age) && g.focus.includes(a.dom));
+  if (pool.length < 3) pool = ACTIVITIES.filter(a => ages.includes(a.age));
+  const perSession = g.mins <= 10 ? 1 : g.mins <= 20 ? 2 : 3, warm = g.mins <= 10 ? 2 : g.mins <= 20 ? 3 : 5, close = g.mins <= 10 ? 1 : 3;
+  const talk = g.mins <= 10 ? 2 : g.mins <= 20 ? 3 : 5, play = g.mins - warm - talk - close;
+  let n = 0; const next = () => pool[n++ % pool.length];
+  const weeks = Array.from({ length: g.weeks }, (_, w) => Array.from({ length: g.days }, () => Array.from({ length: perSession }, next)));
+  const share = g.sets >= g.size ? 'Every child has their own six bricks, as Six Bricks intends. Hand them out at the start and collect them at the end.'
+    : g.sets === 0 ? 'You have no brick sets yet. Use the "No bricks?" idea on each activity card: bottle tops, flat stones or match boxes in six colours. Ask Care for Education or your partner organisation about sets.'
+    : `You have ${g.sets} sets for ${g.size} children, so children share: about ${Math.ceil(g.size / g.sets)} children to a set. Work in pairs or small groups and take turns: one child builds, the other checks and copies, then swap.`;
+  const big = g.size > 25 ? '<li>Your group is big. Split it into teams of 4 to 6 with a team leader, and walk around while they build.</li>' : g.size <= 8 ? '<li>Your group is small: give every child a turn to lead the warm-up.</li>' : '';
+  const langTip = g.langs.length > 1 ? `Say each new word in ${g.langs.join(', then ')}. Start with the language the children speak at home, then add the others.` : `Use ${g.langs[0] || 'the language the children speak at home'} for everything, and add one new word each week.`;
+  const maaCols = g.langs.includes('Maa') ? `<p class="small">Colours in Maa (as Sanau says them): ${BRICKS.map(b => `${b.name} = <b>${esc(MAA[BRICK_MAA[b.k]].w)}</b>`).join(', ')}.</p>` : '';
+  const comps = [...new Set(g.focus.map(k => GUIDE_CBE[k].comp))];
+  const dayName = ['Session 1', 'Session 2', 'Session 3', 'Session 4', 'Session 5'];
+  return `<article class="guide">
+  <header class="g-cover"><div class="g-brand">🧱 Enkaji Play · Facilitator Guide</div><h1>${esc(g.name)}</h1>
+    <p>${esc(g.role)}${g.place ? ' · ' + esc(g.place) : ''}</p>
+    <div class="g-facts"><span>👧🏾 ${GUIDE_LEVELS[g.level]}</span><span>👥 ${g.size} children</span><span>🧱 ${g.sets} sets</span><span>⏱ ${g.mins} min, ${g.days}× a week</span><span>📅 ${g.weeks} weeks</span><span>📍 ${esc(g.where)}</span></div>
+    <p class="small">Follows the Six Bricks approach from Care for Education and Kenya's Competency-Based Education (CBE). Made ${new Date().toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' })}.</p></header>
+
+  <section><h2>1. The Six Bricks way</h2><ul>
+    <li><b>Every child builds.</b> Six bricks in every child's hands is the heart of it. Children learn by building, not by watching.</li>
+    <li><b>Short and often.</b> A few minutes of bricks every session works better than one long lesson.</li>
+    <li><b>Ask, don't tell.</b> "What did you build? Which brick is on top? What can you change?" There are no wrong towers, only tries.</li>
+    <li><b>Same bricks, new challenge.</b> Repeat games the children know, then make them a little harder.</li>
+    <li><b>Joyful, together, local.</b> Use the Mara: cattle, beads, the market, the river. Children learn most from what they know.</li></ul></section>
+
+  <section><h2>2. Your ${g.mins}-minute session</h2><ol class="g-flow">
+    <li><b>${warm} min · Warm-up.</b> Name the six colours together${g.langs.length > 1 ? ' in ' + g.langs.join(' and ') : ''}, then a quick "copy my tower" with 3 bricks.</li>
+    <li><b>${play} min · ${perSession === 1 ? 'Main activity' : perSession + ' activities'}.</b> From your plan below. Show it once, then let the children build.</li>
+    <li><b>${talk} min · Talk together.</b> Use the questions on the activity card. Every child says one thing about their build.</li>
+    <li><b>${close} min · Close.</b> Count the bricks back into the bag together and sing a short song.</li></ol></section>
+
+  <section><h2>3. Your bricks and your group</h2><p>${share}</p><ul>${big}<li>Sit in a circle so every child can see the model.</li>${g.where === 'Outdoors, under a tree' ? '<li>Outdoors: use a mat or a flat board so bricks stay clean and do not get lost in the grass.</li>' : ''}${g.where === "Children's homes" ? '<li>At home: leave one activity card with Mama after each visit, and ask the child to teach it to her.</li>' : ''}</ul></section>
+
+  <section><h2>4. Your ${g.weeks}-week plan</h2>
+    ${weeks.map((wk, w) => `<div class="g-week"><h3>Week ${w + 1}</h3><table><tbody>${wk.map((s, d) => `<tr><th>${dayName[d]}</th><td>${s.map(a => `<b>${esc(a.t)}</b> <span class="small mute">(${a.mins} min · ${GUIDE_CBE[a.dom].area})</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+    <p class="small no-print">Each activity has a full card with steps, pictures and "No bricks?" ideas under <a href="#/activities">Brick Play</a>, and a <a href="#/cards">printable version</a>.</p></section>
+
+  <section><h2>5. Languages</h2><p>${langTip}</p>${maaCols}</section>
+
+  <section><h2>6. Watching progress, the CBE way</h2><p>CBE assesses by watching what children do, not by tests. Once a week, pick five children and mark what you saw.</p>
+    <div class="g-scroll"><table class="g-rubric"><thead><tr><th>What to watch for</th><th><span class="lg">Exceeding</span><span class="sm">EE</span></th><th><span class="lg">Meeting</span><span class="sm">ME</span></th><th><span class="lg">Approaching</span><span class="sm">AE</span></th><th><span class="lg">Below</span><span class="sm">BE</span></th></tr></thead>
+    <tbody>${g.focus.map(k => `<tr><td>${GUIDE_CBE[k].watch}<br><span class="small mute">${GUIDE_CBE[k].area}</span></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table></div>
+    <p class="small">The four levels are CBE's: Exceeding expectations (EE), Meeting expectations (ME), Approaching expectations (AE), Below expectations (BE).</p></section>
+
+  <section><h2>7. CBE core competencies you will practise</h2><ul>${comps.map(c => `<li>${c}</li>`).join('')}</ul>
+    <p class="small">Values to name as they happen: respect (waiting for a turn), unity (building together), responsibility (packing bricks away), love (helping a friend).</p></section>
+
+  ${g.mothers ? `<section><h2>8. Your Mama's Circle (once a month)</h2><ol>
+    <li><b>Open with a song</b> the mothers know. Mothers lead it.</li><li><b>Share one success.</b> Each mother tells one thing her child did with the bricks.</li>
+    <li><b>Learn one game:</b> ${esc(pool.find(a => a.age === 'both' || a.age === 'little')?.t || pool[0].t)}. Mothers play in pairs, one as child, one as Mama.</li>
+    <li><b>Plan the month:</b> pick two games for home and a buddy mother to play with.</li></ol>
+    <p class="small">No reading needed: mothers can press 🔊 on every card in Enkaji Play to hear it.</p></section>` : ''}
+
+  ${g.inclusion ? `<section><h2>${g.mothers ? 9 : 8}. Every child included</h2><ul>
+    <li>Children who find small things hard to hold can build on a tray or use bigger blocks first.</li>
+    <li>For a child who cannot see well, let them feel the studs and count by touch; name colours out loud.</li>
+    <li>For a child who cannot hear well, show every step slowly and use gestures; pair them with a kind buddy.</li>
+    <li>Give more time, fewer bricks (start with 3), and praise every try. Talk with the family about what works at home.</li></ul></section>` : ''}
+
+  <footer class="g-foot small">Six Bricks is a hands-on learning tool from Care for Education, supported by the LEGO Foundation. This guide is a planning aid made by Enkaji Play; please check it against your school's CBE designs and your Six Bricks training.</footer>
+  </article>`;
+}
+
 const RUN = [
   ['Day 1', [['8:30', 'Welcome song, Copy the Model warm-up'], ['9:00', 'Session 1: Why Play?'], ['11:00', 'Session 2: Meet the Six Bricks'], ['14:00', 'Warm-up relay in pairs'], ['15:30', 'Reflect and share']]],
   ['Day 2', [['8:30', 'Tricky Tower warm-up'], ['9:00', 'Session 3: Numbers & Words'], ['11:00', 'Session 4: Body, Mind & Heart'], ['14:00', 'Design a number game'], ['15:30', 'Feelings circle']]],
-  ['Day 3', [['8:30', 'Cross the Talek River warm-up'], ['9:00', 'Session 5: Mothers Who Teach'], ['11:00', 'Session 6: Your Expertise, Their Play'], ['14:00', "Home visit practice and a Mama's Circle"], ['15:30', 'Plan your first month']]],
+  ['Day 3', [['8:30', 'Cross the Talek River warm-up'], ['9:00', 'Session 5: Mothers Who Teach'], ['11:00', 'Session 6: Plan Your Own Sessions'], ['14:00', "Home visit practice and a Mama's Circle"], ['15:30', 'Make your facilitator guide']]],
 ];
 V.training = () => `<h1>Training for Facilitators</h1>
   <p class="mute" style="max-width:720px">Six sessions, one for each brick colour, over three days. Each session ends with practice, a reflection and a short quiz that earns a badge.</p>
   <div class="grid g3">${RUN.map(([d, rows]) => `<div class="card run"><h3>${d}</h3>${rows.map(([t, x]) => `<div class="run-row"><b>${t}</b><span>${x}</span></div>`).join('')}</div>`).join('')}</div>
-  <div class="row" style="margin:14px 0"><a class="btn" href="#/cards">🖨️ Printable activity cards</a><a class="btn alt" href="#/team">🤝 Meet the team</a></div>
+  <div class="row" style="margin:14px 0"><a class="btn" href="#/cards">🖨️ Printable activity cards</a><a class="btn alt" href="#/guide">📝 Make my facilitator guide</a></div>
   <div class="sec"><h2>The six sessions</h2></div>
   <div class="grid g3">${MODULES.map(m => `<a class="card mod" href="#/module/${m.id}" style="--mc:${BRICK[m.c].hex}"><div class="row" style="justify-content:space-between">${pill(BRICK[m.c].hex, 'Session ' + m.id + ' · ' + BRICK[m.c].name)}${S.badges.includes('mod' + m.id) ? '🎓' : ''}</div><h3 style="margin-top:10px">${m.t}</h3><p class="mute small" style="margin:0">${m.sub}</p></a>`).join('')}</div>
 ` + `  <div class="sec"><h2>The Mama's Circle</h2><span class="pill">Monthly, under a tree</span></div>
@@ -556,7 +686,7 @@ V.module = id => {
   <div class="card" style="margin-top:16px;background:#fffaf0"><h3>🤔 Reflect</h3><p style="margin:0">${m.reflect}</p></div>
   <div class="sec"><h2>Quick quiz</h2><span class="mute small" id="qs"></span></div>
   <div class="grid g3 quiz">${m.quiz.map((q, qi) => `<div class="card"><b>${qi + 1}. ${q.q}</b>${q.o.map((o, oi) => `<button data-q="${qi}" data-o="${oi}">${o}</button>`).join('')}</div>`).join('')}</div>
-  <div class="row" style="justify-content:space-between;margin-top:20px">${m.id > 1 ? `<a class="btn alt" href="#/module/${m.id - 1}">← Session ${m.id - 1}</a>` : '<span></span>'}${m.id < 6 ? `<a class="btn" href="#/module/${m.id + 1}">Session ${m.id + 1} →</a>` : '<a class="btn" href="#/team">Meet the team →</a>'}</div>`;
+  <div class="row" style="justify-content:space-between;margin-top:20px">${m.id > 1 ? `<a class="btn alt" href="#/module/${m.id - 1}">← Session ${m.id - 1}</a>` : '<span></span>'}${m.id < 6 ? `<a class="btn" href="#/module/${m.id + 1}">Session ${m.id + 1} →</a>` : '<a class="btn" href="#/guide">📝 Make my facilitator guide →</a>'}</div>`;
 };
 V.module.after = id => {
   const m = MODULES.find(x => x.id == id), right = new Set();
@@ -569,10 +699,6 @@ V.module.after = id => {
   });
 };
 
-V.team = () => `<h1>The Facilitator Team</h1><p class="mute" style="max-width:720px">Each facilitator brings a strand from their own work. Together they cover the whole child: soil, digital, health, dreams, food and money.</p>
-  <div class="grid g2 team">${TEAM.map(t => `<div class="card"><div class="row">${AV(t.k === 'biz' ? 'ruth' : t.k, t.role, t.av.wrap + '33')}<div><h2 style="margin:0">${t.name ? t.name + ', ' : ''}${t.role}</h2><span class="pill">${t.strand}</span></div></div>
-    <p style="margin-top:12px">${t.blurb}</p><b class="small">Signature activities</b><div class="row" style="margin-top:6px">${t.acts.map(a => `<a class="chip" href="#/activity/${a}">${ACT[a].t}</a>`).join('')}</div></div>`).join('')}</div>
-  <div class="card" style="margin-top:16px"><h3>How the team works with mothers</h3><p style="margin:0">Each facilitator adopts a cluster of homes in the Maasai Mara. They visit once a month, lead the Mama's Circle in turns, and bring their strand to the local schools so children carry the games home.</p></div>`;
 
 V.progress = () => {
   const done = Object.keys(S.done);

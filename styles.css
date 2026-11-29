@@ -434,3 +434,29 @@ img.cow3d { object-fit: contain; }
 /* Text buttons always fit their words: wrap to a second line and grow, never overflow or get cut. */
 .btn { white-space: normal; text-align: center; justify-content: center; line-height: 1.2; max-width: 100%; height: auto; min-height: 44px; }
 .palette .btn, .choices .btn { width: auto; height: auto; }
+
+/* My Facilitator Guide: the form and the generated guide (screen and print) */
+.gform label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: .92rem; }
+.gform input:not([type=checkbox]), .gform select { font: inherit; font-weight: 500; padding: 11px 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; min-height: 46px; }
+.gform input:focus, .gform select:focus { outline: 3px solid var(--o); border-color: transparent; }
+.gform fieldset { border: 2px dashed var(--line); border-radius: 16px; margin: 16px 0 0; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.gform legend { font-weight: 800; padding: 0 6px; }
+.gform .gchk { flex-direction: row; align-items: center; font-weight: 600; gap: 8px; min-height: 36px; }
+.gform .gchk input { width: 20px; height: 20px; accent-color: var(--brand); }
+.gform .row { margin-top: 16px; }
+.guide { background: #fff; border-radius: var(--rad); box-shadow: var(--sh); border: 1px solid var(--line); padding: 26px; margin-top: 22px; line-height: 1.5; }
+.guide h2 { font-size: 1.25rem; margin: 26px 0 8px; padding-top: 14px; border-top: 2px dashed var(--line); }
+.guide h3 { margin: 12px 0 6px; }
+.g-cover { background: linear-gradient(135deg, #fde3b0, #f6b26b); border-radius: 18px; padding: 22px; }
+.g-cover h1 { margin: 6px 0; } .g-brand { font-weight: 800; letter-spacing: .04em; font-size: .85rem; }
+.g-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } .g-facts span { background: rgba(255,255,255,.75); border-radius: 99px; padding: 5px 12px; font-weight: 700; font-size: .9rem; }
+.g-flow li { margin: 6px 0; }
+.guide table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.guide th, .guide td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.guide .g-week th { width: 110px; background: #fdf3e2; }
+.g-rubric td:not(:first-child), .g-rubric th:not(:first-child) { width: 64px; text-align: center; }
+.g-foot { margin-top: 24px; color: var(--mute); }
+@media (max-width: 760px) { .guide { padding: 16px; } .g-rubric { font-size: .8rem; } .g-rubric td:not(:first-child), .g-rubric th:not(:first-child) { width: 40px; padding: 4px; } }
+@media print { .guide { box-shadow: none; border: 0; padding: 0; margin: 0; } .guide section, .g-week { break-inside: avoid; } .g-cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.g-scroll { overflow-x: auto; } .g-rubric .sm { display: none; }
+@media (max-width: 760px) { .g-rubric .lg { display: none; } .g-rubric .sm { display: inline; } }
