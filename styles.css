@@ -121,10 +121,10 @@ main { flex: 1; min-width: 0; padding: 0 28px 28px; }
 /* Games */
 .gamebox { text-align: center; }
 .palette { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
-.palette button { width: 74px; height: 56px; border: 0; border-radius: 12px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.18); }
+.palette button:not(.btn) { width: 74px; height: 56px; border: 0; border-radius: 12px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.18); }
 .tower { height: 220px; max-width: 160px; }
 .choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
-.choices button { min-width: 84px; min-height: 70px; border-radius: 18px; border: 3px solid var(--line); background: #fff; font-size: 1.8rem; font-weight: 900; color: var(--ink); }
+.choices button:not(.btn) { min-width: 84px; min-height: 70px; border-radius: 18px; border: 3px solid var(--line); background: #fff; font-size: 1.8rem; font-weight: 900; color: var(--ink); }
 .choices button:hover { border-color: var(--brand2); }
 .bead { display: inline-block; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #333; margin: 3px; vertical-align: middle; }
 .bead.q { border-style: dashed; background: #fff; line-height: 36px; font-weight: 900; }
@@ -430,3 +430,7 @@ img.cow3d { object-fit: contain; }
 .l-sunset .l-art { border: 0; box-shadow: none; background: none; border-radius: 0; align-self: end; margin-bottom: -22px; }
 @media (max-width: 900px) { .l-sunset { padding: 14px; } .l-sunset .l-art { margin: 0 -6px -14px; } }
 .tile .art img.p3d { width: 88%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.15)); }
+
+/* Text buttons always fit their words: wrap to a second line and grow, never overflow or get cut. */
+.btn { white-space: normal; text-align: center; justify-content: center; line-height: 1.2; max-width: 100%; height: auto; min-height: 44px; }
+.palette .btn, .choices .btn { width: auto; height: auto; }
