@@ -170,11 +170,6 @@ const CAST = {
   girl: NASERIAN, boy: LEMAYIAN, mama: MAMA, koko: KOKO,
   ruth: { kind: 'woman', wrap: '#E53935', collar: ['#1E88E5', '#ffffff', '#FDD835'] },
   man: { kind: 'man', wrap: '#1565C0', collar: ['#E53935', '#ffffff'] },
-  soil: { kind: 'man', wrap: '#6d4c41', collar: ['#E53935', '#ffffff'] },
-  it: { kind: 'man', wrap: '#1E88E5', collar: ['#FDD835', '#ffffff'] },
-  health: { kind: 'woman', wrap: '#00897B', collar: ['#E53935', '#ffffff', '#43A047'] },
-  schol: { kind: 'woman', wrap: '#0277BD', collar: ['#FB8C00', '#ffffff', '#E53935'] },
-  agri: { kind: 'man', wrap: '#43A047', collar: ['#E53935', '#FDD835'] },
 };
 // Head-and-shoulders portrait cut from the full figure.
 function avatarSVG(o = {}) {
