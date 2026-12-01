@@ -339,6 +339,7 @@ V.home = () => {
     <a class="card entry" href="#/stories"><span class="em">📖</span><div><h3>Mara Stories</h3><p class="mute small" style="margin:0">Animated, read-aloud stories with a brick challenge.</p></div></a>
     <a class="card entry" href="#/activities"><span class="em">🧱</span><div><h3>Brick Play</h3><p class="mute small" style="margin:0">${ACTIVITIES.length} activities for home and school.</p></div></a>
     <a class="card entry" href="#/bricks"><span class="em">🌈</span><div><h3>What is Six Bricks?</h3><p class="mute small" style="margin:0">The six colours, the rules and the Home Play Circle.</p></div></a>
+    <a class="card entry" href="#/labs"><span class="em">🔬</span><div><h3>Hands-on Labs</h3><p class="mute small" style="margin:0">Ramps, pulleys, bridges and coding: online or with things from home.</p></div></a>
     <a class="card entry" href="#/guide"><span class="em">📝</span><div><h3>My Facilitator Guide</h3><p class="mute small" style="margin:0">Fill in your details and get a plan for your own group.</p></div></a>
   </div>`;
 };
@@ -650,6 +651,89 @@ function guideHTML(g) {
   <footer class="g-foot small">Six Bricks is a hands-on learning tool from Care for Education, supported by the LEGO Foundation. This guide is a planning aid made by Enkaji Play; please check it against your school's CBE designs and your Six Bricks training.</footer>
   </article>`;
 }
+
+// ---------- Hands-on Labs (labs.js): hub and lab pages ----------
+// Each lab follows the 5E lesson steps used in LEGO Education's science lessons (Engage, Explore,
+// Explain, Elaborate, Evaluate). Explore has two equal routes, online simulation or offline build
+// with local materials, and both fill the same results table.
+const labState = id => (S.labs = S.labs || {}, S.labs[id] = S.labs[id] || { pred: null, rows: [], self: {} });
+V.labs = () => `<h1>🔬 Hands-on Labs</h1>
+  <p class="mute" style="max-width:760px">Real science and engineering for children 4 to 8, the hands-on way LEGO Education teaches it, but with things you already have: planks, stones, bottle tops, sisal, jerrycans. Every lab works <b>online</b> in a simulated Mara and <b>offline</b> with local materials. Both give the <b>same result sheet</b>.</p>
+  <div class="lab-how card"><b>Every lab has 5 steps:</b> <span>1 Engage: a real problem</span><span>2 Explore: test it</span><span>3 Explain: what we found</span><span>4 Elaborate: a new challenge</span><span>5 Evaluate: what I can do now</span></div>
+  <div class="grid g3" style="margin-top:16px">${LABS.map(l => { const st = (S.labs || {})[l.id], n = st ? st.rows.length : 0;
+    return `<a class="card lab-card" href="#/lab/${l.id}" style="--lc:${l.c}"><div class="lab-ico">${l.icon}</div><h3>${l.t}</h3><p class="mute small" style="margin:0 0 8px">${l.topic} · ${l.age}</p><p class="small" style="margin:0">${l.q}</p><div class="row small" style="margin-top:10px"><span class="pill">💻 Online</span><span class="pill">🧱 Offline</span>${n ? `<span class="pill">✅ ${n} result${n > 1 ? 's' : ''}</span>` : ''}</div></a>`; }).join('')}</div>`;
+
+V.lab = id => {
+  const l = LAB[id]; if (!l) return V.notfound();
+  const st = labState(id), mode = V.lab.mode || 'online';
+  const faces = ['😟 Not yet', '🙂 With help', '😄 I can!'];
+  return `<a href="#/labs" class="mute no-print">← All labs</a>
+  <div class="lab-head" style="--lc:${l.c}"><span class="lab-ico">${l.icon}</span><div><h1 style="margin:0">${l.t}</h1><p class="mute" style="margin:2px 0 0">${l.topic} · ${l.age}</p></div></div>
+  <nav class="lab-nav no-print">${['Engage', 'Explore', 'Explain', 'Elaborate', 'Evaluate'].map((s, i) => `<a href="javascript:void 0" data-jump="lab-${s.toLowerCase()}">${i + 1} ${s}</a>`).join('')}</nav>
+
+  <section class="card lab-sec" id="lab-engage"><h2>1 · Engage</h2>
+    <div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><p class="lab-scene" style="flex:1">${l.scene}</p>${listenBtn(l.scene + ' ' + l.q)}</div>
+    <p class="lab-q">❓ ${l.q}</p>
+    <h3>I can…</h3><ul>${l.ican.map(x => `<li>${x}</li>`).join('')}</ul>
+    <h3>Predict first</h3><div class="row">${l.predict.map((p, i) => `<button class="chip" data-pred="${i}" aria-pressed="${st.pred === i}">${p}</button>`).join('')}</div>
+    <p class="small mute" style="margin-top:10px">📘 CBE: ${l.cbe}</p></section>
+
+  <section class="card lab-sec" id="lab-explore"><h2>2 · Explore</h2>
+    <div class="lab-tabs no-print" role="tablist"><button role="tab" aria-selected="${mode === 'online'}" data-mode="online">💻 Online: simulated Mara</button><button role="tab" aria-selected="${mode === 'offline'}" data-mode="offline">🧱 Offline: local materials</button></div>
+    <div ${mode === 'online' ? '' : 'hidden'} class="lab-sim" id="labSim"></div>
+    <div ${mode === 'offline' ? '' : 'hidden'} id="labOff">
+      <div class="grid g2"><div class="lab-kit"><h3>In a LEGO Education kit</h3><ul>${l.kit.map(x => `<li>${x}</li>`).join('')}</ul></div>
+        <div class="lab-kit local"><h3>With what you have (same job)</h3><ul>${l.local.map(x => `<li>${x}</li>`).join('')}</ul></div></div>
+      <h3>Build and test</h3><ol class="steps">${l.build.map((s, i) => `<li style="--sc:${l.c}"><span>${s}</span>${listenBtn(s)}</li>`).join('')}</ol>
+      <p class="small mute">Work in groups of four: a builder, a tester, a measurer and a recorder. Swap jobs each test.</p></div>
+    <h3 style="margin-top:18px">My results</h3><p class="small mute" style="margin-top:0">The simulation fills this in for you. Testing offline? Type your results in the last row.</p>
+    <div class="lab-table" id="labTable">${labTable(l, st)}</div></section>
+
+  <section class="card lab-sec" id="lab-explain"><h2>3 · Explain</h2><div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><p style="flex:1;margin:0">${l.explain}</p>${listenBtn(l.explain)}</div>
+    <p class="small mute">Was your prediction right? ${st.pred != null ? `You said: <b>${l.predict[st.pred]}</b>.` : 'Make a prediction in step 1.'}</p></section>
+
+  <section class="card lab-sec" id="lab-elaborate"><h2>4 · Elaborate</h2><p class="lab-q">🏆 ${l.elaborate}</p>${listenBtn(l.elaborate)}</section>
+
+  <section class="card lab-sec" id="lab-evaluate"><h2>5 · Evaluate</h2>
+    <h3>Children: how did I do?</h3>${l.ican.map((x, i) => `<div class="lab-self"><span>${x}</span><div class="row">${faces.map((f, j) => `<button class="chip" data-self="${i}:${j}" aria-pressed="${st.self[i] === j}">${f}</button>`).join('')}</div></div>`).join('')}
+    <h3>Facilitator: the four CBE levels</h3>
+    <table class="g-rubric lab-rub"><tbody>
+      <tr><th>EE · Exceeding</th><td>${l.rubric} Also applies it to a new problem without help.</td></tr>
+      <tr><th>ME · Meeting</th><td>${l.rubric}</td></tr>
+      <tr><th>AE · Approaching</th><td>Does the tests and records results with help, but cannot yet explain the pattern.</td></tr>
+      <tr><th>BE · Below</th><td>Takes part in building but does not yet test or record. Try again with a buddy.</td></tr></tbody></table>
+    <div class="row no-print" style="margin-top:14px"><button class="btn" onclick="print()">🖨️ Print my result sheet</button><a class="btn alt" href="#/labs">More labs →</a></div></section>`;
+};
+V.lab.mode = 'online';
+function labTable(l, st) {
+  const head = l.cols.map(([, t]) => `<th>${t}</th>`).join('');
+  const rows = st.rows.map((r, i) => `<tr><td>${i + 1}</td>${l.cols.map(([k]) => `<td>${esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('');
+  const add = `<tr class="no-print lab-add"><td>+</td>${l.cols.map(([k, t]) => `<td><input data-col="${k}" aria-label="${t}" maxlength="30"></td>`).join('')}</tr>`;
+  return `<div class="g-scroll"><table class="lab-res"><thead><tr><th>#</th>${head}</tr></thead><tbody>${rows}${add}</tbody></table></div>
+    <div class="row no-print" style="margin-top:8px"><button class="btn alt" data-addrow>➕ Add my result</button>${st.rows.length ? '<button class="btn alt" data-clearrows>Clear results</button>' : ''}</div>`;
+}
+V.lab.after = id => {
+  const l = LAB[id]; if (!l) return; const st = labState(id);
+  const refresh = () => { $('#labTable').innerHTML = labTable(l, st); bindTable(); };
+  const record = row => {
+    st.rows.push(row); if (st.rows.length > 40) st.rows.shift(); save(); refresh();
+    if (st.rows.length === 1) star(1, '⭐ First result recorded!');
+    if (Object.values(S.labs).filter(s => s.rows.length).length >= 3) badge('labs');
+  };
+  const bindTable = () => {
+    const add = $('[data-addrow]'); if (add) add.onclick = () => { const row = {}; let any = false;
+      document.querySelectorAll('.lab-add [data-col]').forEach(i => { row[i.dataset.col] = i.value.trim().slice(0, 30); any = any || !!row[i.dataset.col]; });
+      if (any) record(row); else toast('Type at least one result first'); };
+    const clr = $('[data-clearrows]'); if (clr) clr.onclick = () => { st.rows = []; save(); refresh(); };
+  };
+  bindTable();
+  const sim = $('#labSim'); if (sim) l.mount(sim, { record, say: t => { hush(); speak(t, 'en'); } });
+  document.querySelectorAll('[data-pred]').forEach(b => b.onclick = () => { st.pred = +b.dataset.pred; save(); document.querySelectorAll('[data-pred]').forEach(x => x.setAttribute('aria-pressed', x === b)); SND.play('tap'); });
+  document.querySelectorAll('[data-self]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.self.split(':').map(Number); st.self[i] = j; save(); document.querySelectorAll(`[data-self^="${i}:"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); SND.play('tap'); });
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { V.lab.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-selected', x === b));
+    $('#labSim').hidden = V.lab.mode !== 'online'; $('#labOff').hidden = V.lab.mode !== 'offline'; });
+  document.querySelectorAll('[data-jump]').forEach(a => a.onclick = () => document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+};
 
 const RUN = [
   ['Day 1', [['8:30', 'Welcome song, Copy the Model warm-up'], ['9:00', 'Session 1: Why Play?'], ['11:00', 'Session 2: Meet the Six Bricks'], ['14:00', 'Warm-up relay in pairs'], ['15:30', 'Reflect and share']]],

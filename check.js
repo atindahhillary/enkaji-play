@@ -1,8 +1,9 @@
 // Smoke test: load data+art in a VM and render every scene/avatar/build without a DOM.
 const fs=require('fs'),vm=require('vm');const ctx={matchMedia:()=>({matches:false})};vm.createContext(ctx);
-for(const f of ['data.js','art.js','games.js'])vm.runInContext(fs.readFileSync(process.argv[2]+'/'+f,'utf8'),ctx);
+for(const f of ['data.js','art.js','games.js','labs.js'])vm.runInContext(fs.readFileSync(process.argv[2]+'/'+f,'utf8'),ctx);
 const voiced=new Set(fs.readdirSync(process.argv[2]+'/voice').map(f=>f.replace('.mp3','')));ctx.voiced=voiced;
-vm.runInContext(`for(const k of [...SANAU,...SANAU_LINES])if(!voiced.has(k))throw 'missing clip '+k;
+vm.runInContext(`for(const l of LABS){if(typeof l.mount!=='function'||!l.cols.length||!l.local.length||!l.build.length||l.predict.length<2)throw 'lab '+l.id}
+for(const k of [...SANAU,...SANAU_LINES])if(!voiced.has(k))throw 'missing clip '+k;
 
 for(const a of ACTIVITIES){if(!buildSVG(a.demo).includes('<svg'))throw a.id}
 
