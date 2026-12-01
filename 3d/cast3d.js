@@ -1,7 +1,7 @@
 // Enkaji Play 3D cast (tools only, not deployed). Rounded, toy-like Maasai characters built from
 // three.js primitives, posed in code, and rendered by studio3d.html into small WebP images and
 // sprite strips that the site plays back. Units: about 1 = 1 metre.
-import * as THREE from './vendor/three.module.min.js';
+import * as THREE from './three.module.min.js';
 export { THREE };
 
 // ---------- materials ----------

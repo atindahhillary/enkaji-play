@@ -1,6 +1,6 @@
 // The 19 story pages as 3D scenes (tools only). Each page builds its world, poses the cast, and records
 // "anchors": points projected to the 800x450 story frame, so art.js can place labels, marks and arrows on top.
-import { THREE, person, rest, wave, point, hold, ball, matte, gloss, brick, BRICK_COLS, cow, hut, acacia, boma, river, fire, maize, rain, seed, soil, beadRing } from './cast3d.js';
+import { THREE, person, rest, wave, point, hold, ball, matte, gloss, brick, BRICK_COLS, cow, hut, acacia, boma, river, fire, maize, rain, seed, soil, beadRing } from '../3d/cast3d.js';
 
 const SKIES = {
   dawn: ['#f3a98b', '#fde7c2', '#e9b06a'], day: ['#7fb6d6', '#fbe0a6', '#cf9f52'],

@@ -1,6 +1,6 @@
 // Renders Kerri, word pictures, game props and the 13 game tiles (tools only). Each object is framed
 // automatically from its bounding box and saved on a transparent background.
-import { THREE, cow, hut, acacia, fire, brick, BRICK_COLS, lamb, goat, drum, bean, cob, stone, basket, cup, shukaCloth, sun3d, drop, stick, bundle, textBlock, coin, beadString } from './cast3d.js';
+import { THREE, cow, hut, acacia, fire, brick, BRICK_COLS, lamb, goat, drum, bean, cob, stone, basket, cup, shukaCloth, sun3d, drop, stick, bundle, textBlock, coin, beadString } from '../3d/cast3d.js';
 
 const B = Object.fromEntries(['r', 'o', 'g', 'b', 'p', 'y'].map((k, i) => [k, BRICK_COLS[i]]));
 const grp = (...items) => { const g = new THREE.Group(); items.forEach(([o, x = 0, z = 0, ry = 0, s = 1, y = 0]) => { o.position.set(x, y, z); o.rotation.y = ry; o.scale.multiplyScalar(s); g.add(o); }); return g; };

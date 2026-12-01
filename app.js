@@ -680,6 +680,7 @@ V.lab = id => {
 
   <section class="card lab-sec" id="lab-explore"><h2>2 · Explore</h2>
     <div class="lab-tabs no-print" role="tablist"><button role="tab" aria-selected="${mode === 'online'}" data-mode="online">💻 Online: simulated Mara</button><button role="tab" aria-selected="${mode === 'offline'}" data-mode="offline">🧱 Offline: local materials</button></div>
+    <div class="row no-print lab-view" ${mode === 'online' ? '' : 'hidden'}><button class="chip" data-view2d>${S.lab2d ? '✨ Switch to the 3D world' : '🐢 Slow phone? Use the simple 2D view'}</button><span class="small mute">${S.lab2d ? '' : 'Drag the picture to look around.'}</span></div>
     <div ${mode === 'online' ? '' : 'hidden'} class="lab-sim" id="labSim"></div>
     <div ${mode === 'offline' ? '' : 'hidden'} id="labOff">
       <div class="grid g2"><div class="lab-kit"><h3>In a LEGO Education kit</h3><ul>${l.kit.map(x => `<li>${x}</li>`).join('')}</ul></div>
@@ -727,11 +728,20 @@ V.lab.after = id => {
     const clr = $('[data-clearrows]'); if (clr) clr.onclick = () => { st.rows = []; save(); refresh(); };
   };
   bindTable();
-  const sim = $('#labSim'); if (sim) l.mount(sim, { record, say: t => { hush(); speak(t, 'en'); } });
+  // The online lab is a live 3D Mara world (3d/labs3d.js, loaded only here). Phones without WebGL, or anyone
+  // who picks the simple view, get the 2D lab. Both use the same physics and fill the same table.
+  const sim = $('#labSim'), api = { record, say: t => { hush(); speak(t, 'en'); } };
+  const go2d = () => { if (sim.isConnected) { sim.innerHTML = ''; l.mount(sim, api); } };
+  if (sim) {
+    if (S.lab2d) go2d();
+    else { sim.innerHTML = '<p class="lab-loading">🌍 Building the 3D Mara…</p>';
+      import('./3d/labs3d.js').then(m => { if (!sim.isConnected) return; if (!m.canRun3D()) return go2d(); sim.innerHTML = ''; m.MOUNT3D[id](sim, api); }).catch(go2d); }
+  }
+  const v2 = $('[data-view2d]'); if (v2) v2.onclick = () => { S.lab2d = !S.lab2d; save(); render(); };
   document.querySelectorAll('[data-pred]').forEach(b => b.onclick = () => { st.pred = +b.dataset.pred; save(); document.querySelectorAll('[data-pred]').forEach(x => x.setAttribute('aria-pressed', x === b)); SND.play('tap'); });
   document.querySelectorAll('[data-self]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.self.split(':').map(Number); st.self[i] = j; save(); document.querySelectorAll(`[data-self^="${i}:"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); SND.play('tap'); });
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { V.lab.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-selected', x === b));
-    $('#labSim').hidden = V.lab.mode !== 'online'; $('#labOff').hidden = V.lab.mode !== 'offline'; });
+    $('#labSim').hidden = V.lab.mode !== 'online'; $('#labOff').hidden = V.lab.mode !== 'offline'; $('.lab-view').hidden = V.lab.mode !== 'online'; });
   document.querySelectorAll('[data-jump]').forEach(a => a.onclick = () => document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 };
 

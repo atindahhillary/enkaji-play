@@ -487,3 +487,10 @@ img.cow3d { object-fit: contain; }
 .lab-self { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .lab-rub th { width: 140px; text-align: left; background: #fdf3e2; } .lab-rub td { text-align: left !important; width: auto !important; }
 @media print { .lab-sim, .lab-tabs, .lab-nav { display: none !important; } #labOff { display: block !important; } .lab-sec { break-inside: avoid; box-shadow: none; } }
+/* 3D labs (3d/labs3d.js) */
+.lab3d-canvas { display: block; width: 100%; border-radius: 18px; border: 3px solid #2a1a12; cursor: grab; touch-action: pan-y; background: #bfe6ff; }
+.lab3d-canvas:active { cursor: grabbing; }
+.lab-loading { aspect-ratio: 16 / 9; display: grid; place-items: center; margin: 0; border-radius: 18px; border: 3px dashed var(--line); font-weight: 800; color: var(--mute); background: #fdf3e2; }
+.lab-meter { flex: 1 1 140px; max-width: 260px; height: 16px; border-radius: 99px; background: #eee; overflow: hidden; border: 2px solid var(--line); }
+.lab-meter i { display: block; height: 100%; width: 0; background: #43A047; transition: width .5s; }
+.lab-view { margin: -4px 0 10px; }
