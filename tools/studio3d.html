@@ -182,6 +182,28 @@ window.renderLabBack = async () => {
   const c = document.createElement('canvas'); c.width = 1600; c.height = 300; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
   await save('lab-back', c, .84); log('lab back done'); return true;
 };
+// Code-the-herder board seen from straight above (orthographic), so each tile lands exactly on labs.js's
+// 7 x 5 grid of 80-unit cells at (120, 20). World x = svgX / 100 - 4, world z = svgY / 100 - 2.1.
+// assets/lab-board.webp (800 x 420 SVG units).
+window.renderHerdBoard = async () => {
+  const scene = new THREE.Scene(); scene.add(...studio({ shadow: false }).children);
+  const sun = scene.children.find(o => o.isDirectionalLight && o.castShadow); sun.position.set(-2.5, 6, -1.5);
+  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, far: 30 }); sun.shadow.camera.updateProjectionMatrix();
+  const W = (x, y) => [x / 100 - 4, y / 100 - 2.1];
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), matte('#b5e68a', 1)); field.rotation.x = -Math.PI / 2; field.receiveShadow = true; scene.add(field);
+  const [cx, cz] = W(400, 220); const frame = new THREE.Mesh(new THREE.BoxGeometry(5.84, .12, 4.24), matte('#5aa83a', .9)); frame.position.set(cx, .06, cz); frame.castShadow = frame.receiveShadow = true; scene.add(frame);
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) {
+    const [tx, tz] = W(160 + x * 80, 60 + y * 80), col = (x + y) % 2 ? '#a6dc6a' : '#8fd05a';
+    const tile = new THREE.Mesh(new THREE.BoxGeometry(.74, .1, .74), matte(col, .9)); tile.position.set(tx, .17, tz); tile.castShadow = tile.receiveShadow = true; scene.add(tile);
+    const dome = ball(.36, matte(col, .9), tx, .22, tz, 1, .14, 1); dome.castShadow = false; scene.add(dome); // soft turf cushion
+    if ((x * 3 + y * 5) % 4 === 0) for (let k = 0; k < 3; k++) scene.add(ball(.03, matte(['#fff176', '#ffffff', '#ff8a80'][(x + k) % 3], .6), tx - .25 + k * .06, .28, tz + .26 - (k % 2) * .05));
+  }
+  for (const [x, y, r] of [[50, 60, .3], [60, 330, .38], [745, 110, .34], [740, 360, .28], [30, 200, .22]]) { const [bx, bz] = W(x, y); scene.add(ball(r, matte('#4ea832', .9), bx, r * .5, bz, 1.2, .7, 1)); }
+  const cam = new THREE.OrthographicCamera(-4, 4, 2.1, -2.1, .1, 50); cam.position.set(0, 10, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+  renderer.setSize(1600, 840, false); renderer.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 840; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  await save('lab-board', c, .84); log('board done'); return true;
+};
 // Props, word pictures, Kerri and game tiles (transparent): assets/<name>.webp and assets/tile-<game>.webp
 window.renderProps = async () => {
   const all = [...Object.entries(PROPS), ...Object.entries(TILES).map(([k, v]) => ['tile-' + k, v])], sizes = {};

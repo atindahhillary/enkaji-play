@@ -225,10 +225,10 @@ function simHerder(el, api) {
   let lv = 0, prog = [], bugs = 0, busy = false, cow = null;
   const L = () => HERD_LEVELS[lv], cell = 80, ox = 120, oy = 20;
   const draw = (pos = L().start, bad = null) => {
-    const g = []; for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) g.push(`<rect x="${ox + x * cell}" y="${oy + y * cell}" width="${cell}" height="${cell}" fill="${(x + y) % 2 ? '#a6dc6a' : '#8fd05a'}" stroke="#79c74c"/>`);
+    // The board is a 3D render seen from above (assets/lab-board.webp, studio3d.html renderHerdBoard); its tiles sit on this grid.
     const rocks = L().rocks.map(([x, y]) => `<image href="assets/lab-tree.webp" x="${ox + x * cell + 2}" y="${oy + y * cell + 6}" width="76" height="65"/>`).join('');
     const [bx, by] = L().boma;
-    el.querySelector('[data-sim]').innerHTML = `<svg viewBox="0 0 ${LAB_W} ${LAB_H}" class="lab-svg" role="img"><rect width="800" height="420" fill="#c9efa0"/>${g.join('')}${rocks}
+    el.querySelector('[data-sim]').innerHTML = `<svg viewBox="0 0 ${LAB_W} ${LAB_H}" class="lab-svg" role="img"><image href="assets/lab-board.webp" width="800" height="420"/>${rocks}
       <g transform="translate(${ox + bx * cell + 40} ${oy + by * cell + 44})"><image href="assets/lab-boma.webp" x="-38" y="-12" width="76" height="48"/><text y="-16" text-anchor="middle" font-size="13" font-weight="800">BOMA</text></g>
       <image href="assets/cow-brown.webp" x="${ox + pos[0] * cell + 4}" y="${oy + pos[1] * cell + 6}" width="72" height="66"/>
       ${bad ? `<text x="${ox + bad[0] * cell + 40}" y="${oy + bad[1] * cell + 48}" text-anchor="middle" font-size="40">❌</text>` : ''}</svg>`;
