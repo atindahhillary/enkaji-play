@@ -11,8 +11,18 @@
 </style></head>
 <body><div class="row" id="row"></div>
 <script>
-const q = new URLSearchParams(location.search), page = q.get('p') || '#/welcome', s = +(q.get('s') || .42), base = q.get('base') || 'https://enkaji-play.vercel.app/';
+const q = new URLSearchParams(location.search), s = Math.min(1, Math.max(.1, +q.get('s') || .42));
+// Only the live site or a local dev server may be framed, and only a #/route on it (this page is deployed with the site).
+const ALLOWED = ['https://enkaji-play.vercel.app', 'http://localhost:5177'];
+const base = ALLOWED.includes(new URL(q.get('base') || ALLOWED[0], location.href).origin) ? new URL(q.get('base') || ALLOWED[0], location.href).origin : ALLOWED[0];
+const page = /^#\/[\w\/-]*$/.test(q.get('p') || '') ? q.get('p') : '#/welcome';
 const DEV = [['Small phone 375x667', 375, 667], ['Android phone 412x915', 412, 915], ['Tablet 768x1024', 768, 1024], ['Laptop 1366x768', 1366, 768]];
 const only = q.get('only'); // e.g. only=0: one device at a time (several live 3D scenes in one tab can fail to draw)
-document.getElementById('row').innerHTML = DEV.filter((_, i) => only === null || i === +only).map(([n, w, h]) => `<div class="dev"><b>${n}</b><div class="box" style="width:${w * s}px;height:${h * s}px"><iframe src="${base}${page}" width="${w}" height="${h}" style="transform:scale(${s})"></iframe></div></div>`).join('');
+const row = document.getElementById('row');
+DEV.filter((_, i) => only === null || i === +only).forEach(([n, w, h]) => {
+  const dev = document.createElement('div'), b = document.createElement('b'), box = document.createElement('div'), f = document.createElement('iframe');
+  dev.className = 'dev'; b.textContent = n; box.className = 'box'; box.style.width = w * s + 'px'; box.style.height = h * s + 'px';
+  f.src = base + '/' + page; f.width = w; f.height = h; f.style.transform = `scale(${s})`;
+  box.append(f); dev.append(b, box); row.append(dev);
+});
 </script></body></html>
