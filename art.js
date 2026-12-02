@@ -259,23 +259,18 @@ const flatAcacia = (x, y, s, leaf = ['#5fae3a', '#7cc443', '#4a9330'], bark = '#
   <ellipse cx="-30" cy="-118" rx="58" ry="17" fill="${leaf[2]}"/><ellipse cx="30" cy="-126" rx="62" ry="18" fill="${leaf[2]}"/>
   <ellipse cx="-28" cy="-124" rx="52" ry="14" fill="${leaf[0]}"/><ellipse cx="32" cy="-132" rx="56" ry="15" fill="${leaf[0]}"/>
   <ellipse cx="0" cy="-140" rx="44" ry="12" fill="${leaf[1]}"/></g>`;
-const puff = (x, y, s, c = '#fff') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="0" rx="46" ry="20"/><circle cx="-18" cy="-12" r="20"/><circle cx="12" cy="-20" r="26"/><circle cx="36" cy="-6" r="16"/></g>`;
-// Games: a bright sunny day on green hills (the Mara after the rains). Sun pulses, rays turn, clouds drift, the acacia sways.
+// Games: a bright sunny day on the green 3D Mara (assets/bg-*.webp from tools/studio3d.html renderBg). Sun pulses, rays turn, 3D clouds drift, the acacia sways.
 function bgSunny() {
   return `<svg class="bg-anim bg-sunny" viewBox="0 0 800 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs><linearGradient id="bgsS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa9f0"/><stop offset=".55" stop-color="#9fd8fb"/></linearGradient>
+  <defs><linearGradient id="bgsS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fa8f5"/><stop offset=".45" stop-color="#bfe8ff"/></linearGradient>
   <radialGradient id="bgsG"><stop offset="0" stop-color="#fff7b0" stop-opacity=".95"/><stop offset=".45" stop-color="#ffe46b" stop-opacity=".45"/><stop offset="1" stop-color="#ffe46b" stop-opacity="0"/></radialGradient></defs>
   <rect width="800" height="560" fill="url(#bgsS)"/>
   <g class="bg-sun" style="transform-origin:620px 110px"><circle cx="620" cy="110" r="110" fill="url(#bgsG)" class="bg-glow"/>
     <g class="bg-rays" style="transform-origin:620px 110px">${Array.from({ length: 16 }, (_, i) => `<path d="M620 110 L${620 + Math.cos(i * Math.PI / 8) * 62} ${110 + Math.sin(i * Math.PI / 8) * 62}" stroke="#ffd21f" stroke-width="${i % 2 ? 5 : 9}" stroke-linecap="round"/>`).join('')}</g>
     <circle cx="620" cy="110" r="34" fill="#ffe14a"/><circle cx="620" cy="110" r="26" fill="#fff07a"/></g>
-  <g class="bg-cloud c1">${puff(0, 90, 1)}</g><g class="bg-cloud c2">${puff(0, 150, .7)}</g><g class="bg-cloud c3">${puff(0, 60, .55, '#ffffffcc')}</g>
-  <path d="M0 330 Q120 270 260 300 T520 290 T800 300 V560 H0Z" fill="#a7d96a"/>
-  <path d="M0 360 Q170 310 330 345 T640 330 T800 350 V560 H0Z" fill="#86c64e"/>
-  <g class="bg-sway" style="transform-origin:120px 420px">${flatAcacia(120, 420, 1.2)}</g>
-  <path d="M0 410 Q200 370 420 400 T800 395 V560 H0Z" fill="#6aae3c"/>
-  <path d="M0 470 Q240 440 480 462 T800 455 V560 H0Z" fill="#4f9230"/>
-  ${Array.from({ length: 10 }, (_, i) => `<path d="M${40 + i * 78} ${478 - (i % 3) * 6} l-6 -14 m6 14 l0 -18 m0 18 l7 -14" stroke="#3c7a22" stroke-width="3" stroke-linecap="round"/>`).join('')}
+  <g class="bg-cloud c1"><image href="assets/bg-cloud.webp" y="40" width="150" height="75"/></g><g class="bg-cloud c2"><image href="assets/bg-cloud.webp" y="120" width="104" height="52"/></g><g class="bg-cloud c3"><image href="assets/bg-cloud.webp" y="18" width="80" height="40" opacity=".85"/></g>
+  <image href="assets/bg-mara.webp" width="800" height="560"/>
+  <g class="bg-sway" style="transform-origin:150px 490px"><image href="assets/bg-acacia.webp" x="30" y="290" width="240" height="200"/></g>
   </svg>`;
 }
 // Landing: a golden sunset with birds flying, cloud streaks drifting and hills sliding past (parallax).
