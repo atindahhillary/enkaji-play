@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Enkaji device check</title>
+<!-- Shows one page of the live site in several real device viewports side by side (each frame gets the true width,
+     so media queries apply), scaled down to fit one screen. Open: tools/devices.html?p=%23/game/copy&s=.42 -->
+<style>
+  body { margin: 8px; font: 600 12px Inter, system-ui, sans-serif; background: #f4e3c4; }
+  .row { display: flex; gap: 10px; align-items: flex-start; }
+  .dev { flex: none; } .dev b { display: block; margin-bottom: 3px; }
+  .box { overflow: hidden; border: 2px solid #2a1a12; border-radius: 10px; background: #fff; }
+  iframe { border: 0; transform-origin: 0 0; }
+</style></head>
+<body><div class="row" id="row"></div>
+<script>
+const q = new URLSearchParams(location.search), page = q.get('p') || '#/welcome', s = +(q.get('s') || .42), base = q.get('base') || 'https://enkaji-play.vercel.app/';
+const DEV = [['Small phone 375x667', 375, 667], ['Android phone 412x915', 412, 915], ['Tablet 768x1024', 768, 1024], ['Laptop 1366x768', 1366, 768]];
+const only = q.get('only'); // e.g. only=0: one device at a time (several live 3D scenes in one tab can fail to draw)
+document.getElementById('row').innerHTML = DEV.filter((_, i) => only === null || i === +only).map(([n, w, h]) => `<div class="dev"><b>${n}</b><div class="box" style="width:${w * s}px;height:${h * s}px"><iframe src="${base}${page}" width="${w}" height="${h}" style="transform:scale(${s})"></iframe></div></div>`).join('');
+</script></body></html>
