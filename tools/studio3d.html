@@ -169,6 +169,19 @@ window.renderSunset = async () => {
   }
   log('sunset done'); return true;
 };
+// 2D labs backdrop: a strip of green 3D hills, acacias and a hut whose bottom edge is the labs' ground line.
+// assets/lab-back.webp (800 x 150 SVG units), drawn by labScene() in labs.js.
+window.renderLabBack = async () => {
+  const scene = new THREE.Scene(); scene.add(...studio({ shadow: false }).children);
+  const hills = [[-3.6, 1.5, 1.05, '#8fd05a'], [-1.2, 1.7, 1.3, '#a6dc6a'], [1.4, 1.5, 1.0, '#8fd05a'], [3.6, 1.6, 1.2, '#a6dc6a'], [-2.4, 1.6, .75, '#6cbd44'], [.4, 1.8, .7, '#79c74c'], [2.8, 1.5, .8, '#6cbd44']];
+  hills.forEach(([x, sx, h, c], i) => scene.add(ball(1, matte(c, .95), x, h - .6, -2 + i * .2, sx, .6, .5)));
+  for (const [x, s] of [[-3.3, .55], [3.6, .42]]) { const t = acacia(); t.position.set(x, 0, 0); t.scale.setScalar(s); scene.add(t); }
+  const h = hut(); h.position.set(2.1, 0, -.3); h.scale.setScalar(.4); scene.add(h);
+  const cam = new THREE.OrthographicCamera(-4, 4, 1.5, 0, .1, 50); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
+  renderer.setSize(1600, 300, false); renderer.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 300; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  await save('lab-back', c, .84); log('lab back done'); return true;
+};
 // Props, word pictures, Kerri and game tiles (transparent): assets/<name>.webp and assets/tile-<game>.webp
 window.renderProps = async () => {
   const all = [...Object.entries(PROPS), ...Object.entries(TILES).map(([k, v]) => ['tile-' + k, v])], sizes = {};

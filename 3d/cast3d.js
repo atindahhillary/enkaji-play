@@ -376,6 +376,37 @@ export function textBlock(text, col = '#ffffff', ink = '#2a1a12', w = .9) {
   const side = new THREE.MeshPhysicalMaterial({ color: col, roughness: .35, clearcoat: .6 }), face = new THREE.MeshPhysicalMaterial({ map: t, roughness: .35, clearcoat: .6 });
   const g = G(); g.add(M(new THREE.BoxGeometry(w, .78, .3), [side, side, side, side, face, side], 0, .39, 0)); return g;
 }
+// ---------- 2D labs fallback sprites (rendered to assets/lab-*.webp) ----------
+export function jerrycan(c = '#f2c418') {
+  const g = G(), body = gloss(c);
+  g.add(M(new THREE.BoxGeometry(.5, .6, .26), body, 0, .3, 0));
+  for (const [x, y] of [[-.25, 0], [.25, 0], [-.25, .6], [.25, .6]]) g.add(ball(.02, body, x, y, 0)); // soften corners
+  g.add(M(new THREE.CylinderGeometry(.06, .06, .1, 20), gloss('#3a3a3a'), -.14, .65, 0));
+  put(g, M(new THREE.TorusGeometry(.1, .03, 10, 24, Math.PI), body, .1, .6, 0));
+  return g;
+}
+export function toyCar() {
+  const g = G();
+  put(g, M(new THREE.CapsuleGeometry(.14, .4, 8, 20), gloss('#E53935'), 0, .22, 0)).rotation.z = Math.PI / 2;
+  g.add(ball(.15, gloss('#ff7961'), .02, .34, 0, 1.2, .8, .9));
+  g.add(ball(.07, gloss('#bde8ff'), .12, .38, 0, .6, .6, 1.25));
+  for (const [x, z] of [[-.2, .14], [.2, .14], [-.2, -.14], [.2, -.14]]) put(g, M(new THREE.CylinderGeometry(.1, .1, .07, 24), gloss('#1E88E5'), x, .1, z)).rotation.x = Math.PI / 2;
+  return g;
+}
+export function well() {
+  const g = G(), stoneM = matte('#a6a6a6', .85);
+  g.add(M(new THREE.CylinderGeometry(1, 1.05, .7, 40, 1, true), stoneM, 0, .35, 0));
+  put(g, M(new THREE.TorusGeometry(1, .12, 12, 40), matte('#bdbdbd', .8), 0, .7, 0)).rotation.x = Math.PI / 2;
+  g.add(M(new THREE.CylinderGeometry(.92, .92, .02, 40), gloss('#3a7fb8'), 0, .5, 0));
+  return g;
+}
+export function pulleyWheel() {
+  const g = G();
+  put(g, M(new THREE.CylinderGeometry(.3, .3, .12, 40), matte('#8d6e63', .7), 0, 0, 0)).rotation.x = Math.PI / 2;
+  put(g, M(new THREE.TorusGeometry(.3, .04, 10, 40), matte('#5d4037', .7), 0, 0, 0));
+  put(g, M(new THREE.CylinderGeometry(.07, .07, .16, 20), gloss('#3a3a3a'), 0, 0, 0)).rotation.x = Math.PI / 2;
+  return g;
+}
 export function coin() { const g = G(); put(g, M(new THREE.CylinderGeometry(.3, .3, .07, 40), gloss('#fbc02d'), 0, .3, 0)).rotation.x = Math.PI / 2; g.add(M(new THREE.TorusGeometry(.24, .02, 8, 40), gloss('#f9a825'), 0, .3, .04)); return g; }
 export function beadString(cols = ['#E53935', '#ffffff', '#1E88E5', '#FDD835', '#E53935', '#ffffff', '#43A047']) {
   const g = G(); cols.forEach((c, i) => { const a = Math.PI * (i + .5) / cols.length; g.add(ball(.13, gloss(c), -Math.cos(a) * .9, .7 - Math.sin(a) * .45, 0)); }); return g;

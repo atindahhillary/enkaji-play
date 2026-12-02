@@ -7,19 +7,19 @@ const LAB_W = 800, LAB_H = 420;
 const lab$ = (el, s) => el.querySelector(s);
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 const jitter = (v, p = .05) => v * (1 + (Math.random() * 2 - 1) * p); // real tests never give the same number twice
-// The Mara backdrop every simulation sits in: sky, far hills, ground (flat cartoon style, like the games).
-function labScene(inner, { sky = ['#3fa9f0', '#bfe6ff'], ground = '#c9a25a', groundY = 330, id = 'lb' } = {}) {
+// The Mara backdrop every simulation sits in: bright sky, a 3D-rendered strip of hills, acacias and a hut
+// (assets/lab-back.webp from tools/studio3d.html renderLabBack), and the ground. Sprites are 3D renders too.
+function labScene(inner, { sky = ['#2fa8f5', '#bfe8ff'], ground = '#86cc52', groundY = 330, id = 'lb' } = {}) {
   return `<svg viewBox="0 0 ${LAB_W} ${LAB_H}" class="lab-svg" role="img">
   <defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
   <rect width="${LAB_W}" height="${LAB_H}" fill="url(#${id}s)"/>
   <circle cx="690" cy="70" r="30" fill="#ffe14a"/><circle cx="690" cy="70" r="46" fill="#ffe14a" opacity=".25"/>
-  <path d="M0 ${groundY - 60} L120 ${groundY - 95} L240 ${groundY - 70} L380 ${groundY - 110} L520 ${groundY - 72} L660 ${groundY - 100} L800 ${groundY - 70} V${groundY} H0Z" fill="#9fb0bf"/>
-  ${flatAcacia(70, groundY + 4, .62)}${flatAcacia(760, groundY + 4, .48)}<g transform="translate(610 ${groundY})"><path d="M-26 0 V-22 H26 V0Z" fill="#b9814f"/><path d="M-34 -20 L0 -46 L34 -20Z" fill="#cfa45a"/></g>
+  <image href="assets/lab-back.webp" y="${groundY - 150}" width="${LAB_W}" height="150"/>
   <rect y="${groundY}" width="${LAB_W}" height="${LAB_H - groundY}" fill="${ground}"/>
   ${inner}</svg>`;
 }
-const stoneSVG = (x, y, w = 46, h = 22) => `<ellipse cx="${x}" cy="${y}" rx="${w / 2}" ry="${h / 2}" fill="#8d8d8d" stroke="#5f5f5f" stroke-width="2"/><ellipse cx="${x - 6}" cy="${y - 4}" rx="${w / 6}" ry="${h / 6}" fill="#b5b5b5"/>`;
-const jerrySVG = (x, y, s = 1, c = '#f2c418') => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-18" y="-40" width="36" height="40" rx="5" fill="${c}" stroke="#8a6d00" stroke-width="2"/><rect x="-6" y="-50" width="12" height="10" rx="2" fill="#3a3a3a"/><rect x="2" y="-46" width="16" height="6" rx="3" fill="none" stroke="#8a6d00" stroke-width="3"/></g>`;
+const stoneSVG = (x, y, w = 46, h = 22) => `<image href="assets/lab-stone.webp" x="${x - w * .65}" y="${y - h}" width="${w * 1.3}" height="${h * 1.65}"/>`;
+const jerrySVG = (x, y, s = 1) => `<image href="assets/lab-jerry.webp" x="${x - 26 * s}" y="${y - 62 * s}" width="${52 * s}" height="${65 * s}"/>`;
 
 // ---------- 1. Ramp to the boma: pushes, slopes and how far things roll ----------
 const SURF = { dust: { t: 'Dusty path', c: 0.06, col: '#d8b26a' }, grass: { t: 'Short grass', c: 0.13, col: '#7fae4a' }, sack: { t: 'Sack cloth', c: 0.2, col: '#b89a6e' } };
@@ -31,11 +31,11 @@ function simRamp(el, api) {
     el.querySelector('[data-sim]').innerHTML = labScene(`
       <rect x="200" y="330" width="600" height="90" fill="${s.col}"/>
       ${Array.from({ length: stones }, (_, i) => stoneSVG(46, 330 - 11 - i * 22)).join('')}
-      <line x1="30" y1="${top}" x2="206" y2="330" stroke="#7a4a2a" stroke-width="10" stroke-linecap="round"/>
+      <line x1="30" y1="${top}" x2="206" y2="330" stroke="#b07a4a" stroke-width="12" stroke-linecap="round"/>
       <rect x="200" y="338" width="580" height="8" fill="#ffd54f" stroke="#2a1a12" stroke-width="1.5"/>${tape}
       <text x="490" y="398" font-size="13" text-anchor="middle" fill="#2a1a12">centimetres</text>
-      <g data-car transform="translate(40 ${top - 14})"><rect x="-16" y="-12" width="32" height="14" rx="4" fill="#E53935" stroke="#2a1a12" stroke-width="2"/><circle cx="-9" cy="4" r="6" fill="#1E88E5" stroke="#2a1a12" stroke-width="2"/><circle cx="9" cy="4" r="6" fill="#1E88E5" stroke="#2a1a12" stroke-width="2"/></g>
-      <g transform="translate(720 300)"><path d="M-40 30 V-10 H40 V30" fill="none" stroke="#7a5a40" stroke-width="5"/><text y="-18" text-anchor="middle" font-size="14" font-weight="800" fill="#2a1a12">BOMA</text></g>`, { id: 'rp' });
+      <g data-car transform="translate(40 ${top - 14})"><image href="assets/lab-car.webp" x="-26" y="-22" width="52" height="33"/></g>
+      <g transform="translate(720 300)"><image href="assets/lab-boma.webp" x="-56" y="-24" width="112" height="70"/><text y="-28" text-anchor="middle" font-size="14" font-weight="800" fill="#2a1a12">BOMA</text></g>`, { id: 'rp' });
     lab$(el, '[data-out]').textContent = `Ramp: ${stones} stone${stones > 1 ? 's' : ''} high (${stones * 8} cm). Ground: ${s.t}.`;
   };
   el.innerHTML = `<div data-sim></div><div class="lab-ctl">
@@ -66,18 +66,18 @@ const PULL = { straight: { t: 'Pull straight up', ma: 1, cap: 8, n: 0 }, one: { 
 function simPulley(el, api) {
   let set = 'one', litres = 10, busy = false;
   const draw = (lift = 0, strain = 0) => {
-    const p = PULL[set], canY = 380 - lift * 190, pulleys = p.n >= 1 ? `<circle cx="400" cy="92" r="20" fill="#8d6e63" stroke="#2a1a12" stroke-width="3"/><circle cx="400" cy="92" r="5" fill="#2a1a12"/>` : '';
-    const lower = p.n === 2 ? `<circle cx="400" cy="${canY - 70}" r="16" fill="#a1887f" stroke="#2a1a12" stroke-width="3"/>` : '';
+    const p = PULL[set], canY = 380 - lift * 190, pulleys = p.n >= 1 ? `<image href="assets/lab-pulley.webp" x="376" y="68" width="48" height="48"/>` : '';
+    const lower = p.n === 2 ? `<image href="assets/lab-pulley.webp" x="381" y="${canY - 89}" width="38" height="38"/>` : '';
     const rope = p.n === 0 ? `<line x1="400" y1="40" x2="400" y2="${canY - 50}" stroke="#c8a165" stroke-width="4"/>`
       : p.n === 1 ? `<path d="M400 ${canY - 50} V72 M420 92 L560 ${300}" stroke="#c8a165" stroke-width="4" fill="none"/>`
       : `<path d="M384 ${canY - 70} V92 M416 ${canY - 70} V92 M420 92 L560 300 M400 ${canY - 54} V${canY - 50}" stroke="#c8a165" stroke-width="4" fill="none"/>`;
     el.querySelector('[data-sim]').innerHTML = labScene(`
-      <rect x="300" y="250" width="200" height="170" fill="#4e342e"/><rect x="290" y="236" width="220" height="26" rx="6" fill="#9e9e9e" stroke="#616161" stroke-width="3"/>
+      <rect x="300" y="250" width="200" height="170" fill="#4e342e"/><image href="assets/lab-well.webp" x="280" y="196" width="240" height="143"/>
       <rect x="296" y="40" width="12" height="210" fill="#6d4c41"/><rect x="492" y="40" width="12" height="210" fill="#6d4c41"/><rect x="290" y="32" width="220" height="14" rx="4" fill="#795548"/>
       ${rope}${pulleys}${lower}<g transform="translate(400 ${canY})${strain ? ` rotate(${strain})` : ''}">${jerrySVG(0, 0, 1 + litres / 40)}</g>
       ${p.n ? `<image href="assets/av-girl.webp" x="530" y="250" width="70" height="70"/><text x="565" y="335" font-size="12" text-anchor="middle" font-weight="700" fill="#2a1a12">pulls down</text>` : `<image href="assets/av-girl.webp" x="420" y="0" width="56" height="56"/><text x="448" y="66" font-size="12" text-anchor="middle" font-weight="700" fill="#fff">pulls up</text>`}
       <g transform="translate(650 120)"><rect x="-40" y="-60" width="80" height="150" rx="10" fill="#fff" stroke="#2a1a12" stroke-width="2"/><text y="-40" text-anchor="middle" font-size="12" font-weight="800">PULL</text>
-        <rect x="-14" y="-28" width="28" height="104" fill="#eee"/><rect data-meter x="-14" y="76" width="28" height="0" fill="#43A047"/><text data-mtxt y="88" dy="18" text-anchor="middle" font-size="13" font-weight="800">0 kg</text></g>`, { id: 'pl', ground: '#b8955a', groundY: 250 });
+        <rect x="-14" y="-28" width="28" height="104" fill="#eee"/><rect data-meter x="-14" y="76" width="28" height="0" fill="#43A047"/><text data-mtxt y="88" dy="18" text-anchor="middle" font-size="13" font-weight="800">0 kg</text></g>`, { id: 'pl', ground: '#7cc84c', groundY: 250 });
   };
   el.innerHTML = `<div data-sim></div><div class="lab-ctl">
     <div class="row"><b>How to pull</b>${Object.entries(PULL).map(([k, p]) => `<button class="chip" data-ps="${k}" aria-pressed="${k === set}">${p.t}</button>`).join('')}</div>
@@ -151,7 +151,7 @@ function simBridge(el, api) {
       : des === 'truss' ? Array.from({ length: 8 }, (_, i) => { const x1 = 150 + i * 62.5, x2 = x1 + 62.5; return `<path d="M${x1} ${250 + sag * Math.sin(i / 8 * Math.PI)} L${x1 + 31} ${205 + sag} L${x2} ${250 + sag * Math.sin((i + 1) / 8 * Math.PI)}" stroke="${c}" stroke-width="4" fill="none"/>`; }).join('') + `<line x1="181" y1="${205 + sag}" x2="619" y2="${205 + sag}" stroke="${c}" stroke-width="4"/>` : '';
     const cows = Array.from({ length: Math.min(load, 18) }, (_, i) => broken ? `<image href="assets/cow-brown.webp" x="${300 + (i % 6) * 34}" y="${340 + Math.floor(i / 6) * 14}" width="40" height="34" opacity=".9"/>` : `<image href="assets/cow-brown.webp" x="${190 + (i % 9) * 46}" y="${y - 40 - Math.floor(i / 9) * 26}" width="44" height="38"/>`).join('');
     el.querySelector('[data-sim]').innerHTML = labScene(`
-      <rect y="270" width="800" height="150" fill="#c9a25a"/><path d="M150 270 Q400 300 650 270 L650 420 L150 420Z" fill="#4fb3e8"/>
+      <rect y="270" width="800" height="150" fill="#86cc52"/><path d="M150 270 Q400 300 650 270 L650 420 L150 420Z" fill="#4fb3e8"/>
       ${[200, 330, 470, 600].map(x => `<path d="M${x} 330 q12 -6 24 0" stroke="#fff" stroke-width="3" fill="none"/>`).join('')}
       <rect x="90" y="250" width="70" height="40" fill="#8d6e63"/><rect x="640" y="250" width="70" height="40" fill="#8d6e63"/>
       ${extra}${deck}${cows}<text x="400" y="400" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">TALEK RIVER</text>`, { id: 'br', groundY: 270 });
@@ -193,7 +193,7 @@ function simRoof(el, api) {
       <path d="M240 210 L410 ${peak} L580 210Z" fill="${r.col}" stroke="#2a1a12" stroke-width="3"/>${roof === 'card' && rain > 40 ? `<path d="M380 ${peak + 30} q10 20 30 6" stroke="#6d4c41" stroke-width="3" fill="none"/>` : ''}
       ${inside}<g transform="translate(410 330)"><path d="M-20 -50 L-16 0 H16 L20 -50Z" fill="#fff" fill-opacity=".6" stroke="#2a1a12" stroke-width="2"/><rect x="-17" y="${-cupH}" width="34" height="${cupH}" fill="#4fc3f7"/></g>
       <text x="410" y="352" text-anchor="middle" font-size="13" font-weight="800" fill="#2a1a12">${Math.round(water)} ml inside</text>`,
-      { id: 'rf', sky: rain ? ['#5b6f86', '#9fb3c8'] : ['#3fa9f0', '#bfe6ff'] });
+      { id: 'rf', sky: rain ? ['#5b6f86', '#9fb3c8'] : ['#2fa8f5', '#bfe8ff'] });
   };
   el.innerHTML = `<div data-sim></div><div class="lab-ctl">
     <div class="row"><b>Roof</b>${Object.entries(ROOF).map(([k, r]) => `<button class="chip" data-rf="${k}" aria-pressed="${k === roof}">${r.t}</button>`).join('')}</div>
@@ -225,11 +225,11 @@ function simHerder(el, api) {
   let lv = 0, prog = [], bugs = 0, busy = false, cow = null;
   const L = () => HERD_LEVELS[lv], cell = 80, ox = 120, oy = 20;
   const draw = (pos = L().start, bad = null) => {
-    const g = []; for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) g.push(`<rect x="${ox + x * cell}" y="${oy + y * cell}" width="${cell}" height="${cell}" fill="${(x + y) % 2 ? '#a7d96a' : '#97cc5a'}" stroke="#7fb04a"/>`);
-    const rocks = L().rocks.map(([x, y]) => `<g transform="translate(${ox + x * cell + 40} ${oy + y * cell + 58})"><rect x="-5" y="-30" width="10" height="30" fill="#6d4c41"/><ellipse cy="-38" rx="34" ry="12" fill="#5c9a33"/></g>`).join('');
+    const g = []; for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) g.push(`<rect x="${ox + x * cell}" y="${oy + y * cell}" width="${cell}" height="${cell}" fill="${(x + y) % 2 ? '#a6dc6a' : '#8fd05a'}" stroke="#79c74c"/>`);
+    const rocks = L().rocks.map(([x, y]) => `<image href="assets/lab-tree.webp" x="${ox + x * cell + 2}" y="${oy + y * cell + 6}" width="76" height="65"/>`).join('');
     const [bx, by] = L().boma;
-    el.querySelector('[data-sim]').innerHTML = `<svg viewBox="0 0 ${LAB_W} ${LAB_H}" class="lab-svg" role="img"><rect width="800" height="420" fill="#cfe9a8"/>${g.join('')}${rocks}
-      <g transform="translate(${ox + bx * cell + 40} ${oy + by * cell + 44})"><path d="M-30 26 V-18 H30 V26" fill="none" stroke="#7a5a40" stroke-width="6"/><text y="-24" text-anchor="middle" font-size="13" font-weight="800">BOMA</text></g>
+    el.querySelector('[data-sim]').innerHTML = `<svg viewBox="0 0 ${LAB_W} ${LAB_H}" class="lab-svg" role="img"><rect width="800" height="420" fill="#c9efa0"/>${g.join('')}${rocks}
+      <g transform="translate(${ox + bx * cell + 40} ${oy + by * cell + 44})"><image href="assets/lab-boma.webp" x="-38" y="-12" width="76" height="48"/><text y="-16" text-anchor="middle" font-size="13" font-weight="800">BOMA</text></g>
       <image href="assets/cow-brown.webp" x="${ox + pos[0] * cell + 4}" y="${oy + pos[1] * cell + 6}" width="72" height="66"/>
       ${bad ? `<text x="${ox + bad[0] * cell + 40}" y="${oy + bad[1] * cell + 48}" text-anchor="middle" font-size="40">❌</text>` : ''}</svg>`;
     lab$(el, '[data-prog]').innerHTML = prog.length ? prog.map(p => `<span class="lab-blk">${p.rep > 1 ? `🔁${p.rep}× ` : ''}${DIRS[p.d][2]}</span>`).join('') : '<span class="small mute">Your code will show here.</span>';
