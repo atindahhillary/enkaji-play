@@ -273,11 +273,11 @@ function bgSunny() {
   <g class="bg-sway" style="transform-origin:150px 490px"><image href="assets/bg-acacia.webp" x="30" y="290" width="240" height="200"/></g>
   </svg>`;
 }
-// Landing: a golden sunset with birds flying, cloud streaks drifting and hills sliding past (parallax).
+// Landing: a golden sunset with birds flying, cloud streaks drifting and 3D hills sliding past (parallax).
+// The hill layers are tiling 3D renders: assets/bg-sun-*.webp from tools/studio3d.html renderSunset().
 function bgSunset() {
   const bird = (x, y, s, d) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="bg-wing" style="animation-delay:${d}s" d="M-10 0 Q-5 -6 0 0 Q5 -6 10 0" stroke="#3b1d0e" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
   const flock = [[0, 0, 1, 0], [18, 8, .8, .1], [-16, 10, .85, .2], [34, 16, .7, .05], [-30, 20, .7, .15], [10, 24, .6, .25], [48, 6, .6, .3]].map(b => bird(...b)).join('');
-  const hills = (fill, path) => `<path d="${path}" fill="${fill}"/>`;
   const loop = inner => `<g>${inner}</g><g transform="translate(800 0)">${inner}</g>`; // two copies side by side so the slide loops seamlessly
   return `<svg class="bg-anim bg-sunset" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <defs><linearGradient id="bgtS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f07a12"/><stop offset=".45" stop-color="#f9a52a"/><stop offset=".7" stop-color="#ffd474"/></linearGradient>
@@ -288,10 +288,10 @@ function bgSunset() {
   <g class="bg-streak s1"><rect x="0" y="200" width="260" height="10" rx="5" fill="#ffe7a8" opacity=".8"/><rect x="60" y="214" width="180" height="8" rx="4" fill="#ffe7a8" opacity=".6"/></g>
   <g class="bg-streak s2"><rect x="0" y="282" width="320" height="12" rx="6" fill="#ffe0a0" opacity=".7"/></g>
   <g class="bg-flock f1">${flock}</g><g class="bg-flock f2">${flock}</g>
-  <g class="bg-par p1">${loop(hills('#e5732a', 'M0 318 L70 300 L140 312 L210 292 L300 306 L380 288 L470 304 L560 294 L640 308 L720 290 L800 318 V520 H0Z'))}</g>
-  <g class="bg-par p2">${loop(hills('#cf5a1f', 'M0 352 Q100 330 200 344 T400 340 T600 346 T800 352 V520 H0Z') + flatAcacia(180, 352, .55, ['#b85a1c', '#c96a24', '#9e4c18'], '#5a2a14') + flatAcacia(620, 350, .45, ['#b85a1c', '#c96a24', '#9e4c18'], '#5a2a14'))}</g>
-  <g class="bg-par p3">${loop(hills('#f0d7a4', 'M0 392 Q200 372 400 386 T800 392 V520 H0Z') + flatAcacia(90, 404, .95, ['#e0a23a', '#efb84b', '#c98a2c'], '#6b3a1e'))}</g>
-  <path d="M0 440 Q200 425 400 436 T800 440 V520 H0Z" fill="#ecc98a"/>
+  <g class="bg-par p1">${loop(`<image href="assets/bg-sun-far.webp" y="270" width="800" height="250"/>`)}</g>
+  <g class="bg-par p2">${loop(`<image href="assets/bg-sun-mid.webp" y="240" width="800" height="280"/>`)}</g>
+  <g class="bg-par p3">${loop(`<image href="assets/bg-sun-near.webp" y="210" width="800" height="310"/>`)}</g>
+  <path d="M0 446 Q200 432 400 442 T800 446 V520 H0Z" fill="#f2c27e"/>
   </svg>`;
 }
 
