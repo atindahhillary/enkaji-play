@@ -25,17 +25,17 @@ function stage(el, { cam = [0, 3, 8], look = [0, .8, 0], spin = .7 } = {}) {
   const canvas = document.createElement('canvas'); canvas.className = 'lab3d-canvas'; el.appendChild(canvas);
   const low = (navigator.hardwareConcurrency || 4) <= 4 || Math.min(screen.width, screen.height) < 500;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : 1.5)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : 1.5)); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const skyC = document.createElement('canvas'); skyC.width = 2; skyC.height = 128; const sg = skyC.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 128);
-  gr.addColorStop(0, '#5fb0e6'); gr.addColorStop(.62, '#fde3a8'); gr.addColorStop(1, '#f3c37a'); sg.fillStyle = gr; sg.fillRect(0, 0, 2, 128);
-  const sky = new THREE.CanvasTexture(skyC); sky.colorSpace = THREE.SRGBColorSpace; scene.background = sky; scene.fog = new THREE.Fog('#f6d79f', 22, 60);
-  const hemi = new THREE.HemisphereLight('#fff0dc', '#a8622a', 1.15); scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff1e0', 2.4); sun.position.set(5, 9, 6); sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048);
+  gr.addColorStop(0, '#2fa8f5'); gr.addColorStop(.62, '#bfe8ff'); gr.addColorStop(1, '#e6f6ff'); sg.fillStyle = gr; sg.fillRect(0, 0, 2, 128);
+  const sky = new THREE.CanvasTexture(skyC); sky.colorSpace = THREE.SRGBColorSpace; scene.background = sky; scene.fog = new THREE.Fog('#bfe8ff', 22, 60);
+  const hemi = new THREE.HemisphereLight('#ffffff', '#b9c98a', 1.5); scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#fff6ea', 1.9); sun.position.set(5, 9, 6); sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, far: 40 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; scene.add(sun);
-  const ground = mesh(new THREE.PlaneGeometry(120, 120), matte('#cf9f52', 1)); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; scene.add(ground);
-  for (const [x, z, s] of [[-18, -26, 7], [-4, -30, 9], [12, -27, 7.5], [26, -32, 9]]) { const h = ball(1, matte('#8b9db0', 1), x, 0, z, s * 1.6, s * .55, s); h.castShadow = false; scene.add(h); }
+  const ground = mesh(new THREE.PlaneGeometry(120, 120), matte('#86cc52', 1)); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; scene.add(ground);
+  for (const [x, z, s] of [[-18, -26, 7], [-4, -30, 9], [12, -27, 7.5], [26, -32, 9]]) { const h = ball(1, matte(x % 2 ? '#5fb43c' : '#8fd05a', 1), x, 0, z, s * 1.6, s * .55, s); h.castShadow = false; scene.add(h); }
   for (const [x, z, s] of [[-9, -9, 1.4], [10, -11, 1.6], [-14, -16, 1.2]]) { const t = acacia(); t.position.set(x, 0, z); t.scale.setScalar(s); scene.add(t); }
   { const h = hut(); h.position.set(7, 0, -13); h.scale.setScalar(1.3); scene.add(h); }
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, .1, 200);
@@ -327,7 +327,7 @@ function roof3d(el, api) {
     const arms = leakRate > .1; if (arms) { lemayian.AL.sh.rotation.set(-2.6, 0, .4); lemayian.AR.sh.rotation.set(-2.6, 0, -.4); }
     let shown = 0; await S.tween(4200, k => { const v = total * k; if (Math.round(v) !== shown) { shown = Math.round(v); setMl(v); } });
     raining = 0; drops.visible = false; leakDrops.forEach(d => d.position.y = -5); rest(lemayian);
-    S.scene.background = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#5fb0e6'); gr.addColorStop(.62, '#fde3a8'); gr.addColorStop(1, '#f3c37a'); g.fillStyle = gr; g.fillRect(0, 0, 2, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); S.scene.fog.color.set('#f6d79f');
+    S.scene.background = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2fa8f5'); gr.addColorStop(.62, '#bfe8ff'); gr.addColorStop(1, '#e6f6ff'); g.fillStyle = gr; g.fillRect(0, 0, 2, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); S.scene.fog.color.set('#bfe8ff');
     busy = false; const mlv = Math.round(total);
     if (mlv < 40) { S.confetti(V3(0, 2.6, 0)); SND.play('cheer'); S.cheer(lemayian); }
     const msg = mlv < 40 ? `Dry! Only ${mlv} ml of water got inside the enkaji.` : `Drip, drip! ${mlv} ml of water got inside the enkaji.`;

@@ -3,9 +3,12 @@
 import { THREE, person, rest, wave, point, hold, ball, matte, gloss, brick, BRICK_COLS, cow, hut, acacia, boma, river, fire, maize, rain, seed, soil, beadRing } from '../3d/cast3d.js';
 
 const SKIES = {
-  dawn: ['#f3a98b', '#fde7c2', '#e9b06a'], day: ['#7fb6d6', '#fbe0a6', '#cf9f52'],
-  sunset: ['#e9773f', '#ffd69a', '#c98d47'], night: ['#121c40', '#33417a', '#3a3324'],
+  // Bright nursery-cartoon skies over a green Mara after the rains.
+  dawn: ['#ff9fb2', '#ffe3b8', '#9fd36a'], day: ['#2fa8f5', '#bfe8ff', '#86cc52'],
+  sunset: ['#ff7a3d', '#ffd27a', '#e0b45a'], night: ['#1b2a6b', '#4a5bb0', '#3f6a3a'],
 };
+// A puffy cartoon cloud made of white balls.
+const cloud = (x, y, z, s) => { const g = new THREE.Group(), m = matte('#ffffff', .9); for (const [a, b, r] of [[0, 0, 1], [1.1, -.2, .75], [-1.1, -.25, .7], [.5, .5, .7]]) g.add(ball(r, m, a, b, 0, 1, .85, .7)); g.position.set(x, y, z); g.scale.setScalar(s); return g; };
 const BRICK = { r: BRICK_COLS[0], o: BRICK_COLS[1], g: BRICK_COLS[2], b: BRICK_COLS[3], p: BRICK_COLS[4], y: BRICK_COLS[5] };
 
 export function world(t) {
@@ -14,14 +17,17 @@ export function world(t) {
   const gr = g2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(.6, low); gr.addColorStop(1, low);
   g2.fillStyle = gr; g2.fillRect(0, 0, 4, 256); const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); scene.background = sky; scene.fog = new THREE.Fog(low, 30, 95);
-  scene.add(new THREE.HemisphereLight(night ? '#5a6aa8' : '#fff0dc', night ? '#1a1408' : '#b8601e', night ? .55 : 1.15));
-  const key = new THREE.DirectionalLight(night ? '#9fb4ff' : t === 'sunset' ? '#ffd0a0' : '#fff1e0', night ? .5 : 2.5);
+  scene.add(new THREE.HemisphereLight(night ? '#7a8ad0' : '#ffffff', night ? '#1a2410' : '#b9c98a', night ? .8 : 1.5));
+  const key = new THREE.DirectionalLight(night ? '#9fb4ff' : t === 'sunset' ? '#ffd8b0' : '#fff6ea', night ? .5 : 1.9);
   key.position.set(t === 'sunset' || t === 'dawn' ? -5 : 3, 6, 5); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0004; key.shadow.normalBias = .03;
   Object.assign(key.shadow.camera, { left: -9, right: 9, top: 7, bottom: -4, far: 40 }); scene.add(key);
-  const rim = new THREE.DirectionalLight(night ? '#6f86ff' : '#cfe6ff', night ? .8 : 1.8); rim.position.set(-3, 4, -5); scene.add(rim);
+  const fill = new THREE.DirectionalLight('#fff0e0', night ? .2 : .9); fill.position.set(-5, 2, 4); scene.add(fill);
+  const rim = new THREE.DirectionalLight(night ? '#6f86ff' : '#e3f2ff', night ? .8 : 1.5); rim.position.set(-3, 4, -5); scene.add(rim);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), matte(ground, 1)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  for (const [x, z, s] of [[-16, -28, 7], [-3, -32, 9], [11, -29, 7.5], [24, -34, 9]]) scene.add(ball(1, matte(night ? '#2a3350' : '#8b9db0', 1), x, 0, z, s * 1.6, s * .55, s));
-  const orb = night ? ball(1.1, new THREE.MeshBasicMaterial({ color: '#fff6c9' }), 9, 7.5, -34) : ball(1.6, new THREE.MeshBasicMaterial({ color: t === 'day' ? '#fff0b0' : '#ffb867' }), t === 'day' ? 10 : -9, t === 'day' ? 8 : 4.2, -34);
+  const hill = night ? '#2a3d5a' : t === 'sunset' ? '#c98a4a' : '#5fb43c', hill2 = night ? '#34507a' : t === 'sunset' ? '#e0a860' : '#8fd05a';
+  for (const [x, z, s, c] of [[-16, -28, 7, hill], [-3, -32, 9, hill2], [11, -29, 7.5, hill], [24, -34, 9, hill2]]) scene.add(ball(1, matte(c, 1), x, 0, z, s * 1.6, s * .55, s));
+  if (!night) for (const [x, y, s] of [[-13, 6.5, 1.3], [-4, 8, 1], [6, 7, 1.4], [16, 8.5, 1.1]]) scene.add(cloud(x, y, -30, s));
+  const orb = night ? ball(1.1, new THREE.MeshBasicMaterial({ color: '#fff6c9' }), 9, 7.5, -34) : ball(1.8, new THREE.MeshBasicMaterial({ color: t === 'day' ? '#ffe14a' : '#ffc24a' }), t === 'day' ? 10 : -9, t === 'day' ? 8 : 4.2, -34);
   scene.add(orb);
   if (night) for (let i = 0; i < 40; i++) scene.add(ball(.06, new THREE.MeshBasicMaterial({ color: '#fff8d0' }), -20 + (i * 7.3) % 40, 5 + (i * 3.1) % 9, -36));
   return scene;

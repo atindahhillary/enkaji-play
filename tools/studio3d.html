@@ -19,17 +19,17 @@ const CAST = {
 };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping; // keeps the bright, saturated nursery-cartoon colours renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setClearColor(0x000000, 0);
 
 function studio({ shadow = true, bg = null, wide = false } = {}) {
   const scene = new THREE.Scene(); if (bg) scene.background = bg;
-  scene.add(new THREE.HemisphereLight('#fff0dc', '#b8601e', 1.15));
-  const key = new THREE.DirectionalLight('#fff1e0', 2.5); key.position.set(2.5, 6, 5); key.castShadow = true;
+  scene.add(new THREE.HemisphereLight('#ffffff', '#c9b27a', 1.5));
+  const key = new THREE.DirectionalLight('#fff6ea', 1.9); key.position.set(2.5, 6, 5); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, wide ? { left: -9, right: 9, top: 7, bottom: -4, far: 40 } : { left: -2, right: 2, top: 3, bottom: -1, far: 20 }); key.shadow.mapSize.set(wide ? 4096 : 2048, wide ? 4096 : 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .03; scene.add(key);
-  const rim = new THREE.DirectionalLight('#cfe6ff', 2.1); rim.position.set(-3, 4, -5); scene.add(rim);
-  const fill = new THREE.DirectionalLight('#ffd2a8', .7); fill.position.set(-5, 2, 3); scene.add(fill);
-  if (shadow) { const sc = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.ShadowMaterial({ opacity: .28 })); sc.rotation.x = -Math.PI / 2; sc.receiveShadow = true; scene.add(sc); }
+  const rim = new THREE.DirectionalLight('#e3f2ff', 1.6); rim.position.set(-3, 4, -5); scene.add(rim);
+  const fill = new THREE.DirectionalLight('#fff0e0', .9); fill.position.set(-5, 2, 4); scene.add(fill);
+  if (shadow) { const sc = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.ShadowMaterial({ opacity: .16 })); sc.rotation.x = -Math.PI / 2; sc.receiveShadow = true; scene.add(sc); }
   return scene;
 }
 // Render at 2x and scale down for clean edges; returns a 2D canvas.
@@ -75,12 +75,12 @@ async function cowShot(name) {
 // Landing hero: golden hour in the Mara, the family playing with bricks in front of their enkaji.
 async function hero() {
   const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g2 = c.getContext('2d');
-  const gr = g2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#7fb6d6'); gr.addColorStop(.62, '#f7cf8a'); gr.addColorStop(1, '#f2b866');
+  const gr = g2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2fa8f5'); gr.addColorStop(.62, '#bfe8ff'); gr.addColorStop(1, '#e6f6ff');
   g2.fillStyle = gr; g2.fillRect(0, 0, 4, 256); const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace;
-  const scene = studio({ shadow: false, bg: sky, wide: true }); scene.fog = new THREE.Fog('#f3d39a', 30, 95);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), matte('#cf9f52', 1)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  for (const [x, z, s] of [[-14, -26, 7], [-2, -30, 9], [12, -27, 7.5], [24, -32, 9]]) scene.add(ball(1, matte('#8b9db0', 1), x, 0, z, s * 1.6, s * .55, s));  // blue-grey hills
-  const sun = ball(1.6, new THREE.MeshBasicMaterial({ color: '#ffd27a' }), 9, 6.5, -34); scene.add(sun);
+  const scene = studio({ shadow: false, bg: sky, wide: true }); scene.fog = new THREE.Fog('#bfe8ff', 30, 95);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), matte('#86cc52', 1)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  for (const [x, z, s, c] of [[-14, -26, 7, '#5fb43c'], [-2, -30, 9, '#8fd05a'], [12, -27, 7.5, '#5fb43c'], [24, -32, 9, '#8fd05a']]) scene.add(ball(1, matte(c, 1), x, 0, z, s * 1.6, s * .55, s));  // green Mara hills
+  const sun = ball(1.8, new THREE.MeshBasicMaterial({ color: '#ffe14a' }), 9, 6.5, -34); scene.add(sun);
   const h1 = hut(); h1.position.set(-4.2, 0, -3.2); h1.scale.setScalar(1.25); scene.add(h1);
   const h2 = hut(); h2.position.set(-2.4, 0, -5.5); scene.add(h2);
   const t1 = acacia(); t1.position.set(2.8, 0, -5); t1.scale.setScalar(1.5); scene.add(t1);
@@ -117,7 +117,7 @@ window.familyCut = async () => {
   const fam = [['mama', -1.15, .1, .25, 'wave'], ['girl', .3, .8, -.1, 'dance'], ['boy', 1.45, .45, -.35, 'rest']];
   fam.forEach(([k, x, z, ry, p]) => { const r = person(CAST[k]); rest(r); if (p === 'wave') wave(r, .12); if (p === 'dance') dance(r, 1.7); r.root.position.set(x, 0, z); r.root.rotation.y = ry; scene.add(r.root); });
   BRICK_COLS.forEach((col, i) => { const b = brick(col); b.position.set(-.55 + i * .3, 0, 1.6 + (i % 2) * .15); b.rotation.y = i * .7; scene.add(b); });
-  const k = cow('#a0612c', '#f4efe6'); k.position.set(2.9, 0, -1.1); k.rotation.y = -.7; k.scale.setScalar(.85); scene.add(k);
+  const k = cow('#a0612c', '#f4efe6'); k.position.set(2.55, 0, -1.1); k.rotation.y = -.7; k.scale.setScalar(.8); scene.add(k);
   const cam = new THREE.PerspectiveCamera(30, 1, .1, 120); cam.position.set(.4, 2.1, 7.4); cam.lookAt(.6, 1.15, 0);
   return save('hero-family', shot(scene, cam, 880, 620), .86);
 };

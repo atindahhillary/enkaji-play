@@ -9,17 +9,30 @@ const cache = {};
 const once = (k, f) => cache[k] || (cache[k] = f());
 export const gloss = c => once('g' + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: .22, clearcoat: 1, clearcoatRoughness: .15 }));
 export const matte = (c, r = .8) => once('m' + c + r, () => new THREE.MeshStandardMaterial({ color: c, roughness: r }));
-const skinMat = c => once('s' + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: .5, sheen: .4, sheenColor: '#ffb08a', clearcoat: .12, clearcoatRoughness: .6 }));
-// Maasai shuka: a base colour with darker and lighter check lines.
+// Nursery-rhyme look: soft, satin skin that catches a warm sheen, like a toddler cartoon.
+const skinMat = c => once('s' + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: .42, sheen: .7, sheenRoughness: .5, sheenColor: '#ffc29a', clearcoat: .35, clearcoatRoughness: .45 }));
+// Maasai shuka: soft cotton in a bright plaid, darker bands plus thin white and blue lines.
 export function shuka(base) {
   return once('k' + base, () => {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.fillStyle = base; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = 'rgba(0,0,0,.32)'; g.fillRect(0, 44, 128, 22); g.fillRect(44, 0, 22, 128);
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, 98, 128, 5); g.fillRect(98, 0, 5, 128); g.fillRect(0, 20, 128, 2); g.fillRect(20, 0, 2, 128);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    return new THREE.MeshPhysicalMaterial({ map: t, roughness: .9, sheen: 1, sheenRoughness: .6, sheenColor: '#fff0e0', side: THREE.DoubleSide });
+    g.fillStyle = 'rgba(40,0,20,.22)'; g.fillRect(0, 40, 128, 26); g.fillRect(40, 0, 26, 128);
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, 100, 128, 4); g.fillRect(100, 0, 4, 128);
+    g.fillStyle = 'rgba(20,30,90,.45)'; g.fillRect(0, 18, 128, 3); g.fillRect(18, 0, 3, 128);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshPhysicalMaterial({ map: t, roughness: .88, sheen: .5, sheenRoughness: .7, sheenColor: base, side: THREE.DoubleSide });
   });
+}
+// Big shiny cartoon eye facing +z: a large iris, a pupil and two catch-lights.
+const unlit = c => once('u' + c, () => new THREE.MeshBasicMaterial({ color: c }));
+export function bigEye(r, iris = '#4a2612') {
+  const e = new THREE.Group();
+  e.add(ball(r, gloss('#ffffff'), 0, 0, 0, 1, 1.15, .5));
+  e.add(ball(r * .8, gloss(iris), 0, -r * .06, r * .3, 1, 1.12, .45));
+  e.add(ball(r * .46, gloss('#0b0503'), 0, -r * .06, r * .5, 1, 1.12, .4));
+  e.add(ball(r * .24, unlit('#ffffff'), r * .28, r * .34, r * .66));
+  e.add(ball(r * .1, unlit('#ffffff'), -r * .26, -r * .32, r * .64));
+  return e;
 }
 
 // ---------- geometry helpers ----------
@@ -46,7 +59,7 @@ export function beadRing(radius, y, beadR, colours, flatten = 1) {
 // o: { kind: girl|boy|woman|man|elder, wrap, collar[], skin }
 export function person(o) {
   const kind = o.kind || 'woman', child = kind === 'girl' || kind === 'boy', female = kind === 'girl' || kind === 'woman' || kind === 'elder';
-  const LS = child ? 1 : 1.55, TS = child ? 1 : 1.3, HR = child ? .44 : .37;
+  const LS = child ? 1 : 1.55, TS = child ? 1 : 1.3, HR = child ? .5 : .41;
   const skin = skinMat(o.skin || (kind === 'elder' ? '#6e3a22' : '#7a4026')), skinDk = matte('#4f2715', .55);
   const cloth = shuka(o.wrap || '#1E88E5'), cols = o.collar || ['#E53935', '#ffffff', '#1E88E5', '#FDD835'];
   const root = G(), hips = G(0, .66 * (child ? 1 : 1.42), 0); root.add(hips);
@@ -54,13 +67,14 @@ export function person(o) {
 
   const leg = side => {
     const hip = G(side * (child ? .15 : .14), -.02, 0); hips.add(hip);
-    hip.add(cap(.125 * (child ? 1 : .92), .1 * LS, skin, -.12 * LS));
-    const knee = G(0, -.25 * LS, 0); hip.add(knee);
-    knee.add(cap(.115 * (child ? 1 : .9), .08 * LS, skin, -.1 * LS));
+    // Chubby, seamless limbs: thick capsules with a skin ball hiding each joint.
+    hip.add(cap(.15 * (child ? 1 : .85), .1 * LS, skin, -.12 * LS));
+    const knee = G(0, -.25 * LS, 0); hip.add(knee); knee.add(ball(.135 * (child ? 1 : .85), skin, 0, 0, 0));
+    knee.add(cap(.135 * (child ? 1 : .82), .08 * LS, skin, -.1 * LS));
     const ankle = G(0, -.23 * LS, 0); knee.add(ankle);
-    ankle.add(ball(.12, skin, 0, -.04, .05, 1, .8, 1.45));
-    put(ankle, M(new THREE.CylinderGeometry(.13, .13, .045, 32), matte('#2b211c', .7), 0, -.12, .06)).scale.set(1, 1, 1.55); // akala tyre sandal
-    ankle.add(M(new THREE.TorusGeometry(.1, .018, 10, 32, Math.PI), gloss('#d9302c'), 0, -.06, .1));
+    ankle.add(ball(.14, skin, 0, -.05, .06, 1, .78, 1.45));
+    put(ankle, M(new THREE.CylinderGeometry(.15, .15, .05, 32), matte('#3a2a22', .7), 0, -.13, .07)).scale.set(1, 1, 1.5); // akala tyre sandal
+    ankle.add(M(new THREE.TorusGeometry(.115, .024, 10, 32, Math.PI), gloss('#e53935'), 0, -.06, .11));
     if (female) ankle.add(beadRing(.1, .06, .02, ['#ffffff', '#1E88E5', '#FDD835']));
     return { hip, knee, ankle };
   };
@@ -85,39 +99,40 @@ export function person(o) {
 
   const arm = side => {
     const sh = G(side * .33, -.02, 0); chest.add(sh);
-    sh.add(ball(.1, cloth, 0, 0, 0));
-    sh.add(cap(.075, .16 * (child ? 1 : 1.3), skin, -.13 * (child ? 1 : 1.3)));
-    const el = G(0, -.27 * (child ? 1 : 1.3), 0); sh.add(el);
-    el.add(cap(.07, .14 * (child ? 1 : 1.3), skin, -.11 * (child ? 1 : 1.3)));
-    el.add(beadRing(.075, -.19 * (child ? 1 : 1.3), .018, ['#FDD835', '#E53935', '#ffffff']));
-    el.add(ball(.09, skin, 0, -.27 * (child ? 1 : 1.3), .01, .95, 1, .8));
+    sh.add(ball(.12, cloth, 0, 0, 0));
+    sh.add(cap(.095, .14 * (child ? 1 : 1.3), skin, -.13 * (child ? 1 : 1.3)));
+    const el = G(0, -.27 * (child ? 1 : 1.3), 0); sh.add(el); el.add(ball(.09, skin, 0, 0, 0));
+    el.add(cap(.088, .12 * (child ? 1 : 1.3), skin, -.11 * (child ? 1 : 1.3)));
+    el.add(beadRing(.095, -.19 * (child ? 1 : 1.3), .02, ['#FDD835', '#E53935', '#ffffff']));
+    // Mitten hand with a little thumb.
+    el.add(ball(.105, skin, 0, -.28 * (child ? 1 : 1.3), .01, .95, 1.05, .8));
+    el.add(ball(.045, skin, -side * .02, -.25 * (child ? 1 : 1.3), .08, 1, 1.3, 1));
     return { sh, el };
   };
   rig.AL = arm(1); rig.AR = arm(-1);
 
-  const head = G(0, (child ? .63 : .6), 0); chest.add(head); rig.head = head;
+  const head = G(0, (child ? .68 : .62), 0); chest.add(head); rig.head = head;
   const s = HR / .44; // everything on the face scales with the head
   const h = G(); h.scale.setScalar(s); head.add(h);
-  h.add(ball(.44, skin, 0, .02, 0, 1, .96, .94));
-  const hairCol = kind === 'elder' ? '#b9b0a6' : '#1a110c';
-  const hair = M(new THREE.SphereGeometry(.452, 48, 32, 0, Math.PI * 2, 0, 1.25), matte(hairCol, .95), 0, .04, -.01); hair.scale.set(1, .97, .95); h.add(hair);
-  if (female) h.add(beadRing(.4, .25, .026, ['#E53935', '#ffffff', '#1E88E5', '#ffffff'], .94));
+  // Toddler-cartoon head: round skull, full cheeks low on the face, eyes set low and wide.
+  h.add(ball(.44, skin, 0, .02, 0, 1.04, .97, .95));
+  for (const sd of [1, -1]) h.add(ball(.22, skin, sd * .17, -.11, .12, 1, .9, .9));
+  const hairCol = kind === 'elder' ? '#d9d2c8' : '#24150d';
+  const hair = M(new THREE.SphereGeometry(.458, 48, 32, 0, Math.PI * 2, 0, child ? 1.05 : 1.15), matte(hairCol, 1), 0, .05, -.03); hair.scale.set(1.04, .97, .95); h.add(hair);
+  if (female) h.add(beadRing(.42, .2, .03, ['#E53935', '#ffffff', '#1E88E5', '#ffffff'], .94));
+  const ink = matte(kind === 'elder' ? '#e6dfd6' : '#1a0e08', .7);
   for (const sd of [1, -1]) {
-    h.add(ball(.09, skin, sd * .43, -.02, 0, .55, 1, .8));
-    if (female) h.add(beadRing(.05, -.12, .016, ['#FDD835', '#E53935']).rotateX(Math.PI / 2).translateX(sd * .45));
-    const eye = G(sd * .16, .02, .36); eye.scale.setScalar(child ? 1 : .85); h.add(eye);
-    eye.add(ball(.105, gloss('#fbf7f2'), 0, 0, 0, 1, 1.12, .55));
-    eye.add(ball(.07, gloss('#3a1e10'), 0, -.005, .045, 1, 1.1, .5));
-    eye.add(ball(.038, gloss('#0b0503'), 0, -.005, .07, 1, 1.1, .4));
-    eye.add(ball(.018, once('hl', () => new THREE.MeshBasicMaterial({ color: '#ffffff' })), .025, .03, .085));
-    const brow = M(new THREE.CapsuleGeometry(.016, .07, 6, 12), matte(kind === 'elder' ? '#d8d0c6' : '#140c08'), sd * .16, .17, .38); brow.rotation.z = Math.PI / 2 + sd * .18; h.add(brow);
-    if (child || female) h.add(ball(.065, once('blush', () => new THREE.MeshStandardMaterial({ color: '#c9705a', roughness: .8, transparent: true, opacity: .16 })), sd * .26, -.12, .33, 1, .7, .4));
+    h.add(ball(.085, skin, sd * .45, -.04, 0, .5, 1, .8));
+    if (female) h.add(beadRing(.055, -.14, .02, ['#FDD835', '#E53935']).rotateX(Math.PI / 2).translateX(sd * .47));
+    const eye = bigEye(child ? .135 : .11); eye.position.set(sd * .17, -.02, .355); eye.rotation.y = sd * .22; h.add(eye);
+    if (female) { const lash = M(new THREE.CapsuleGeometry(.014, .05, 6, 10), ink, sd * .29, .1, .34); lash.rotation.z = sd * -.9; h.add(lash); }
+    const brow = M(new THREE.TorusGeometry(.07, .014, 8, 20, 1.6), ink, sd * .17, .1, .4); brow.rotation.z = Math.PI / 2 - .8; h.add(brow);
+    if (child || female) h.add(ball(.07, once('blush', () => new THREE.MeshStandardMaterial({ color: '#ff6f61', roughness: .9, transparent: true, opacity: .32 })), sd * .27, -.16, .37, 1, .65, .3));
   }
-  h.add(ball(.05, skinDk, 0, -.08, .43, 1.1, .85, .8));
-  const mouth = M(new THREE.TorusGeometry(.085, .02, 12, 32, Math.PI), matte('#3a1210', .6), 0, -.165, .395); mouth.rotation.set(-.25, 0, Math.PI); h.add(mouth);
-  h.add(ball(.07, matte('#3a1210', .6), 0, -.2, .392, 1.15, .52, .28));   // open smile, flat on the face
-  h.add(ball(.035, matte('#e2766e', .6), 0, -.218, .402, 1.3, .45, .25)); // tongue
-  h.add(ball(.05, gloss('#fbf7f2'), 0, -.178, .403, 1.35, .22, .2));       // teeth
+  h.add(ball(.042, skin, 0, -.1, .45, 1.2, .85, .8));                          // button nose
+  h.add(ball(.08, matte('#5a1414', .6), 0, -.215, .405, 1.45, .7, .3));        // big open smile
+  h.add(ball(.045, matte('#ff8a80', .6), 0, -.245, .42, 1.6, .55, .25));       // tongue
+  h.add(ball(.06, gloss('#ffffff'), 0, -.178, .42, 1.6, .22, .2));             // teeth
   return rig;
 }
 
@@ -145,7 +160,8 @@ export function dance(rig, t, loop = 8) {
   const land = Math.exp(-Math.pow(d / .16, 2)) + Math.exp(-Math.pow((1 - d) / .16, 2));
   let lift = Math.max(0, Math.sin(Math.PI * d)) * .6, liftSide = beat % 2 ? 1 : -1, cheer = 0, jump = 0;
   if (b >= loop - 4) { const p = (b - (loop - 4)) / 4; jump = Math.max(0, Math.sin(Math.PI * Math.min(1, p * 2))) * (p < .5 ? 1 : 0); cheer = ease(Math.min(1, p * 2.2)) * (1 - ease(Math.max(0, (p - .8) * 5))); lift *= 1 - cheer; }
-  rig.root.scale.set(1 + .03 * land, 1 - .06 * land, 1 + .03 * land);
+  // Bouncy nursery-rhyme squash on every landing, stretch on the jump.
+  rig.root.scale.set(1 + .05 * land - .03 * jump, 1 - .09 * land + .07 * jump, 1 + .05 * land - .03 * jump);
   rig.hips.position.y = rig.base - .06 * land + .3 * jump;
   const sway = Math.sin(Math.PI * b);
   rig.hips.rotation.y = .18 * sway * (1 - cheer); rig.hips.rotation.z = .05 * sway;
@@ -191,32 +207,32 @@ export function cow(col = '#8d5524', patch = null) {
   head.add(ball(.27, pink, .24, -.2, 0, .85, .72, 1.05));                    // muzzle
   for (const s of [1, -1]) {
     head.add(ball(.045, matte('#3b1c18', .6), .44, -.16, s * .1, .6, .9, 1));  // nostril
-    const eye = G(.2, .08, s * .2); head.add(eye); eye.rotation.y = -s * .55;
-    eye.add(ball(.11, gloss('#fbf7f2'), 0, 0, 0, .6, 1.1, 1));
-    eye.add(ball(.075, gloss('#4a2a14'), .045, -.01, 0, .5, 1.05, 1));
-    eye.add(ball(.04, gloss('#0b0503'), .07, -.01, 0, .4, 1.05, 1));
-    eye.add(ball(.017, once('hl', () => new THREE.MeshBasicMaterial({ color: '#ffffff' })), .085, .03, .02));
-    put(eye, M(new THREE.SphereGeometry(.118, 32, 16, 0, Math.PI * 2, 0, 1.25), hide, 0, .005, 0)).scale.set(.62, 1.1, 1.02); // sleepy upper lid
+    const eye = bigEye(.13, '#5a2e12'); eye.position.set(.22, .1, s * .19); eye.rotation.y = Math.PI / 2 - s * .62; head.add(eye);
     const ear = ball(.17, hide, -.05, .12, s * .38, .55, .28, 1); ear.rotation.x = s * .35; head.add(ear);
     put(head, ball(.12, pink, -.02, .12, s * .4, .3, .18, .8)).rotation.x = s * .35;
     const horn = M(new THREE.ConeGeometry(.05, .2, 16), matte('#f1e6cf', .4), -.08, .36, s * .17); horn.rotation.set(s * .5, 0, .25); head.add(horn);
   }
   head.add(ball(.09, spot || hide, -.02, .33, 0, 1.4, .6, 1.3));            // forelock tuft
+  put(head, M(new THREE.TorusGeometry(.09, .016, 8, 20, Math.PI * .8), matte('#7a2e2a', .6), .43, -.3, 0)).rotation.set(0, Math.PI / 2, Math.PI * 1.1); // smile
+  head.scale.setScalar(1.15);
   const tail = G(-.66, .95, 0); g.add(tail); tail.add(M(new THREE.CapsuleGeometry(.03, .4, 6, 10), hide, 0, -.2, 0)); tail.add(ball(.07, spot || matte('#2b211c'), 0, -.45, 0, .8, 1.2, .8));
   g.userData = { head, tail };
   return g;
 }
 export function hut() {
   const g = G();
-  g.add(M(new THREE.CylinderGeometry(.75, .8, .7, 40), matte('#b9814f', .95), 0, .35, 0));
-  g.add(M(new THREE.ConeGeometry(1.05, .95, 40), matte('#cfa45a', .95), 0, 1.15, 0));
-  g.add(M(new THREE.BoxGeometry(.32, .5, .1), matte('#3e2723'), 0, .25, .76));
+  // Toy-like enkaji: soft rounded mud wall, a puffy thatch dome, an arched door and a beaded trim.
+  g.add(M(new THREE.CylinderGeometry(.78, .84, .72, 48), matte('#d9a066', .85), 0, .36, 0));
+  g.add(ball(1.02, matte('#f0c35c', .9), 0, .78, 0, 1, .62, 1));
+  g.add(ball(.18, matte('#e2b14c', .9), 0, 1.38, 0, 1, .7, 1));
+  g.add(beadRing(.83, .66, .04, ['#E53935', '#ffffff', '#1E88E5', '#FDD835']));
+  g.add(ball(.2, matte('#5d3a24', .8), 0, .26, .78, 1, 1.4, .25));
   return g;
 }
 export function acacia() {
-  const g = G(), bark = matte('#6d4c41', .9), leaf = matte('#6f9a3a', .9);
-  g.add(M(new THREE.CylinderGeometry(.07, .11, 1.6, 12), bark, 0, .8, 0));
-  for (const [x, y, z, sx] of [[0, 1.75, 0, 1.6], [.7, 1.65, .1, 1], [-.75, 1.62, -.1, 1.1]]) g.add(ball(.6, leaf, x, y, z, sx, .28, .9));
+  const g = G(), bark = matte('#8a5a3c', .85), leaf = matte('#5cbf3a', .8), leaf2 = matte('#7fd64f', .8);
+  g.add(M(new THREE.CylinderGeometry(.08, .13, 1.6, 14), bark, 0, .8, 0));
+  for (const [x, y, z, sx, m] of [[0, 1.75, 0, 1.6, leaf], [.7, 1.65, .1, 1, leaf], [-.75, 1.62, -.1, 1.1, leaf], [.1, 1.9, 0, 1.1, leaf2]]) g.add(ball(.6, m, x, y, z, sx, .34, .95));
   return g;
 }
 
@@ -283,9 +299,7 @@ export function lamb() {
   head.add(ball(.14, wool, -.05, .17, 0, 1, .7, 1));                        // woolly fringe
   head.add(ball(.1, matte('#b5704a', .55), .17, -.08, 0, .8, .7, 1));       // muzzle
   for (const s of [1, -1]) {
-    const eye = G(.12, .04, s * .13); head.add(eye); eye.rotation.y = -s * .6;
-    eye.add(ball(.075, gloss('#fbf7f2'), 0, 0, 0, .6, 1.1, 1)); eye.add(ball(.05, gloss('#1d0f08'), .035, -.008, 0, .5, 1.05, 1));
-    eye.add(ball(.013, once('hl', () => new THREE.MeshBasicMaterial({ color: '#ffffff' })), .055, .02, .015));
+    const eye = bigEye(.075, '#3a1c0c'); eye.position.set(.15, .05, s * .12); eye.rotation.y = Math.PI / 2 - s * .65; head.add(eye);
     put(head, ball(.08, face, -.06, .06, s * .22, .5, .3, 1)).rotation.x = s * .5; // ear
   }
   return g;
@@ -297,7 +311,7 @@ export function goat() {
   const head = G(.5, .86, 0); g.add(head); head.add(ball(.18, hair, 0, 0, 0, 1.2, .95, .85));
   put(head, M(new THREE.ConeGeometry(.05, .16, 10), hair, .12, -.2, 0)).rotation.z = Math.PI; // beard
   for (const s of [1, -1]) {
-    head.add(ball(.04, gloss('#1d0f08'), .14, .05, s * .1));
+    const eye = bigEye(.065, '#3a1c0c'); eye.position.set(.13, .05, s * .1); eye.rotation.y = Math.PI / 2 - s * .65; head.add(eye);
     put(head, M(new THREE.ConeGeometry(.03, .22, 10), matte('#bdb3a4', .5), -.05, .2, s * .06)).rotation.z = .5; // horn
     put(head, ball(.09, hair, -.06, .02, s * .17, .4, .25, 1)).rotation.x = s * .9;                         // ear
   }
