@@ -260,9 +260,9 @@ img.lamb { display: block; width: 100%; height: auto; }
 
 /* Phones: five big tabs; Brick Play, Team and Progress are reached from Home */
 @media (max-width: 760px) {
-  #nav { display: grid; grid-template-columns: repeat(5, 1fr); overflow: visible; }
+  #nav { display: grid; grid-template-columns: repeat(6, 1fr); overflow: visible; }
   #nav a.m-hide { display: none; }
-  #nav a { min-width: 0; font-size: .78rem; }
+  #nav a { min-width: 0; font-size: .72rem; }
   main { position: relative; }
   .snd-btn { position: absolute; top: 20px; right: 12px; width: 48px; height: 48px; }
   .roles { gap: 8px; } .role { padding: 10px 4px; } .role .avatar { width: 56px; } .role b { font-size: .95rem; }
