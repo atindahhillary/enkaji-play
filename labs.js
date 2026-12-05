@@ -208,7 +208,7 @@ function simRoof(el, api) {
     const total = jitter(500 * ROOF[roof].leak * SLOPE[slope].f * (roof === 'card' ? 1.4 : 1), .08);
     for (let f = 1; f <= 60 && el.isConnected; f++) { draw(f, total * f / 60); await wait(55); }
     busy = false;
-    const ml = Math.round(total), msg = `After the storm there are ${ml} ml of water inside the enkaji.`;
+    const ml = Math.round(total), msg = ml < 40 ? `Dry! Only ${ml} ml of water got inside the enkaji.` : `Drip, drip! ${ml} ml of water got inside the enkaji.`;
     lab$(el, '[data-out]').textContent = msg; api.record({ roof: ROOF[roof].t, slope: SLOPE[slope].t, water: ml + ' ml' }); api.say(msg);
   };
   draw();
