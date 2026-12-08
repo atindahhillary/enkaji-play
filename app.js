@@ -344,7 +344,8 @@ V.home = () => {
     <a class="card entry" href="#/bricks"><span class="em">🌈</span><div><h3>What is Six Bricks?</h3><p class="mute small" style="margin:0">The six colours, the rules and the Home Play Circle.</p></div></a>
     <a class="card entry" href="#/labs"><span class="em">🔬</span><div><h3>Hands-on Labs</h3><p class="mute small" style="margin:0">Ramps, pulleys, bridges and coding: online or with things from home.</p></div></a>
     <a class="card entry" href="#/guide"><span class="em">📝</span><div><h3>My Facilitator Guide</h3><p class="mute small" style="margin:0">Fill in your details and get a plan for your own group.</p></div></a>
-  </div>`;
+  </div>
+  <div class="card home-apk" data-apk>${apkQR()}<div><h3 style="margin:0">📲 Get the Android app</h3><p class="mute" style="margin:4px 0 10px">Scan the code with another phone, or tap to download. It works without signal.</p><a class="btn" href="${APK_URL}" download="enkaji-play.apk">🤖 Download the APK</a></div></div>`;
 };
 V.home.after = () => document.querySelectorAll('[data-role]').forEach(a => a.addEventListener('click', e => { if (e.target.closest('[data-say]')) { e.preventDefault(); return; } S.role = a.dataset.role; save(); }));
 
