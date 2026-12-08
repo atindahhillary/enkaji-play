@@ -25,6 +25,8 @@ android {
             storePassword System.getenv('KEYSTORE_PASS')
             keyAlias System.getenv('KEY_ALIAS') ?: 'enkaji'
             keyPassword System.getenv('KEYSTORE_PASS')
+            enableV2Signing true
+            enableV3Signing true
         }
     }
 

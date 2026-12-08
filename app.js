@@ -2,6 +2,7 @@
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // route args must not reach Object.prototype (#/constructor)
 const today = () => new Date().toISOString().slice(0, 10);
 
 // ---------- Progress (stays in this browser only) ----------
@@ -146,6 +147,8 @@ const hush = () => { if (typeof talk === 'function') talk.id = (talk.id || 0) + 
 function sayMaa(k) { hush(); REC.play('maa-' + k).then(a => a || playSanau(k)); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-maa]'); if (b) sayMaa(b.dataset.maa); });
 const listenBtn = (text, lang = 'en', label = '🔊 Listen') => `<button class="listen" data-say="${esc(text)}" data-lang="${lang}">${label}</button>`;
+// Delegated instead of inline onclick= so the site runs under a CSP without 'unsafe-inline' scripts.
+document.addEventListener('click', e => { if (e.target.closest('[data-print]')) print(); else if (e.target.closest('[data-voiceset]')) EnkajiApp.openVoiceSettings(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { hush(); speak(b.dataset.say, b.dataset.lang); } });
 
 // ---------- Shared bits ----------
@@ -380,7 +383,7 @@ V.activities.f = { age: 'all', dom: 'all' };
 V.activities.after = () => document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { V.activities.f[b.dataset.f] = b.dataset.v; render(); });
 
 V.activity = id => {
-  const a = ACT[id]; if (!a) return V.notfound();
+  const a = own(ACT, id) && ACT[id]; if (!a) return V.notfound();
   const d = DOMAINS[a.dom], all = [a.t, ...a.steps.map((s, i) => `Step ${i + 1}. ${s}`)].join(' ');
   return `<a href="#/activities" class="mute no-print">← All brick play</a>
   <div class="row" style="justify-content:space-between;margin:10px 0"><h1 style="margin:0">${a.t}</h1>${listenBtn(all, 'en', '🔊 Listen to all steps')}</div>
@@ -393,7 +396,7 @@ V.activity = id => {
   <ol class="steps">${a.steps.map((s, i) => `<li style="--sc:${BRICKS[i % 6].hex}"><span>${s}</span>${listenBtn(s)}</li>`).join('')}</ol>
   <div class="sec"><h2>Talk together</h2></div>
   <div class="card">${a.ask.map(q => `<div class="phrase"><b>💬 ${q}</b>${listenBtn(q)}</div>`).join('')}</div>
-  <div class="row center no-print" style="margin:24px 0"><button class="btn alt" onclick="print()">🖨️ Print this card</button><button class="btn big" id="didIt">${S.done[id] ? '✅ Done! Play it again for a star' : '🎉 We did it!'}</button></div>`;
+  <div class="row center no-print" style="margin:24px 0"><button class="btn alt" data-print>🖨️ Print this card</button><button class="btn big" id="didIt">${S.done[id] ? '✅ Done! Play it again for a star' : '🎉 We did it!'}</button></div>`;
 };
 V.activity.after = id => {
   $('#replay').onclick = () => { $('#demo').innerHTML = buildSVG(ACT[id].demo, { u: 22, anim: true }); };
@@ -510,7 +513,7 @@ V.mothers.after = () => {
       const ke = EnkajiApp.kenyan();
       v.innerHTML = `This phone reads English with <b>${esc(EnkajiApp.voice('en'))}</b> and Swahili with <b>${esc(EnkajiApp.voice('sw'))}</b>. ` +
         (ke ? '🎉 A Kenyan / East African voice is in use.' : 'No Kenyan voice yet, so the accent is not Kenyan. Tap below, choose <b>Google Speech Services</b>, then <b>Install voice data</b> and add <b>Swahili</b> (or English, Kenya).') +
-        (ke ? '' : '<br><button class="btn" style="margin-top:10px" onclick="EnkajiApp.openVoiceSettings()">🇰🇪 Add a Kenyan voice</button>');
+        (ke ? '' : '<br><button class="btn" style="margin-top:10px" data-voiceset>🇰🇪 Add a Kenyan voice</button>');
       return;
     }
     const l = VOICE.label(), ke = VOICE.kenyan('en') || VOICE.kenyan('sw');
@@ -573,7 +576,7 @@ V.guide = () => {
     <fieldset><legend>Languages your children speak</legend>${['Maa', 'Kiswahili', 'English'].map(l => chk('langs', l, g.langs.includes(l), l)).join('')}</fieldset>
     <fieldset><legend>What you want to grow (CBE learning areas)</legend>${Object.entries(GUIDE_CBE).map(([k, c]) => chk('focus', k, g.focus.includes(k), `${DOMAINS[k].icon} ${DOMAINS[k].t} <small class="mute">(${c.area})</small>`)).join('')}</fieldset>
     <fieldset><legend>Also include</legend>${chk('mothers', '1', g.mothers, "A monthly Mama's Circle with mothers")}${chk('inclusion', '1', g.inclusion, 'Children with special needs in my group')}</fieldset>
-    <div class="row"><button class="btn big" type="submit">📝 ${made ? 'Update my guide' : 'Make my guide'}</button>${made ? '<button class="btn alt" type="button" onclick="print()">🖨️ Print or save as PDF</button>' : ''}</div>
+    <div class="row"><button class="btn big" type="submit">📝 ${made ? 'Update my guide' : 'Make my guide'}</button>${made ? '<button class="btn alt" type="button" data-print>🖨️ Print or save as PDF</button>' : ''}</div>
   </form></div>
   <div id="guideOut">${made ? guideHTML(g) : ''}</div>`;
 };
@@ -607,7 +610,7 @@ function guideHTML(g) {
     : g.sets === 0 ? 'You have no brick sets yet. Use the "No bricks?" idea on each activity card: bottle tops, flat stones or match boxes in six colours. Ask Care for Education or your partner organisation about sets.'
     : `You have ${g.sets} sets for ${g.size} children, so children share: about ${Math.ceil(g.size / g.sets)} children to a set. Work in pairs or small groups and take turns: one child builds, the other checks and copies, then swap.`;
   const big = g.size > 25 ? '<li>Your group is big. Split it into teams of 4 to 6 with a team leader, and walk around while they build.</li>' : g.size <= 8 ? '<li>Your group is small: give every child a turn to lead the warm-up.</li>' : '';
-  const langTip = g.langs.length > 1 ? `Say each new word in ${g.langs.join(', then ')}. Start with the language the children speak at home, then add the others.` : `Use ${g.langs[0] || 'the language the children speak at home'} for everything, and add one new word each week.`;
+  const langTip = g.langs.length > 1 ? `Say each new word in ${esc(g.langs.join(', then '))}. Start with the language the children speak at home, then add the others.` : `Use ${esc(g.langs[0] || '') || 'the language the children speak at home'} for everything, and add one new word each week.`;
   const maaCols = g.langs.includes('Maa') ? `<p class="small">Colours in Maa (as Sanau says them): ${BRICKS.map(b => `${b.name} = <b>${esc(MAA[BRICK_MAA[b.k]].w)}</b>`).join(', ')}.</p>` : '';
   const comps = [...new Set(g.focus.map(k => GUIDE_CBE[k].comp))];
   const dayName = ['Session 1', 'Session 2', 'Session 3', 'Session 4', 'Session 5'];
@@ -625,7 +628,7 @@ function guideHTML(g) {
     <li><b>Joyful, together, local.</b> Use the Mara: cattle, beads, the market, the river. Children learn most from what they know.</li></ul></section>
 
   <section><h2>2. Your ${g.mins}-minute session</h2><ol class="g-flow">
-    <li><b>${warm} min · Warm-up.</b> Name the six colours together${g.langs.length > 1 ? ' in ' + g.langs.join(' and ') : ''}, then a quick "copy my tower" with 3 bricks.</li>
+    <li><b>${warm} min · Warm-up.</b> Name the six colours together${g.langs.length > 1 ? ' in ' + esc(g.langs.join(' and ')) : ''}, then a quick "copy my tower" with 3 bricks.</li>
     <li><b>${play} min · ${perSession === 1 ? 'Main activity' : perSession + ' activities'}.</b> From your plan below. Show it once, then let the children build.</li>
     <li><b>${talk} min · Talk together.</b> Use the questions on the activity card. Every child says one thing about their build.</li>
     <li><b>${close} min · Close.</b> Count the bricks back into the bag together and sing a short song.</li></ol></section>
@@ -674,12 +677,12 @@ V.labs = () => `<h1>🔬 Hands-on Labs</h1>
     return `<a class="card lab-card" href="#/lab/${l.id}" style="--lc:${l.c}"><div class="lab-ico">${l.icon}</div><h3>${l.t}</h3><p class="mute small" style="margin:0 0 8px">${l.topic} · ${l.age}</p><p class="small" style="margin:0">${l.q}</p><div class="row small" style="margin-top:10px"><span class="pill">💻 Online</span><span class="pill">🧱 Offline</span>${n ? `<span class="pill">✅ ${n} result${n > 1 ? 's' : ''}</span>` : ''}</div></a>`; }).join('')}</div>`;
 
 V.lab = id => {
-  const l = LAB[id]; if (!l) return V.notfound();
+  const l = own(LAB, id) && LAB[id]; if (!l) return V.notfound();
   const st = labState(id), mode = V.lab.mode || 'online';
   const faces = ['😟 Not yet', '🙂 With help', '😄 I can!'];
   return `<a href="#/labs" class="mute no-print">← All labs</a>
   <div class="lab-head" style="--lc:${l.c}"><span class="lab-ico">${l.icon}</span><div><h1 style="margin:0">${l.t}</h1><p class="mute" style="margin:2px 0 0">${l.topic} · ${l.age}</p></div></div>
-  <nav class="lab-nav no-print">${['Engage', 'Explore', 'Explain', 'Elaborate', 'Evaluate'].map((s, i) => `<a href="javascript:void 0" data-jump="lab-${s.toLowerCase()}">${i + 1} ${s}</a>`).join('')}</nav>
+  <nav class="lab-nav no-print">${['Engage', 'Explore', 'Explain', 'Elaborate', 'Evaluate'].map((s, i) => `<a href="#" data-jump="lab-${s.toLowerCase()}">${i + 1} ${s}</a>`).join('')}</nav>
 
   <section class="card lab-sec" id="lab-engage"><h2>1 · Engage</h2>
     <div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><p class="lab-scene" style="flex:1">${l.scene}</p>${listenBtn(l.scene + ' ' + l.q)}</div>
@@ -713,7 +716,7 @@ V.lab = id => {
       <tr><th>ME · Meeting</th><td>${l.rubric}</td></tr>
       <tr><th>AE · Approaching</th><td>Does the tests and records results with help, but cannot yet explain the pattern.</td></tr>
       <tr><th>BE · Below</th><td>Takes part in building but does not yet test or record. Try again with a buddy.</td></tr></tbody></table>
-    <div class="row no-print" style="margin-top:14px"><button class="btn" onclick="print()">🖨️ Print my result sheet</button><a class="btn alt" href="#/labs">More labs →</a></div></section>`;
+    <div class="row no-print" style="margin-top:14px"><button class="btn" data-print>🖨️ Print my result sheet</button><a class="btn alt" href="#/labs">More labs →</a></div></section>`;
 };
 V.lab.mode = 'online';
 function labTable(l, st) {
@@ -724,7 +727,7 @@ function labTable(l, st) {
     <div class="row no-print" style="margin-top:8px"><button class="btn alt" data-addrow>➕ Add my result</button>${st.rows.length ? '<button class="btn alt" data-clearrows>Clear results</button>' : ''}</div>`;
 }
 V.lab.after = id => {
-  const l = LAB[id]; if (!l) return; const st = labState(id);
+  const l = own(LAB, id) && LAB[id]; if (!l) return; const st = labState(id);
   const refresh = () => { $('#labTable').innerHTML = labTable(l, st); bindTable(); };
   const record = row => {
     st.rows.push(row); if (st.rows.length > 40) st.rows.shift(); save(); refresh();
@@ -753,7 +756,7 @@ V.lab.after = id => {
   document.querySelectorAll('[data-self]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.self.split(':').map(Number); st.self[i] = j; save(); document.querySelectorAll(`[data-self^="${i}:"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); SND.play('tap'); });
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { V.lab.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-selected', x === b));
     $('#labSim').hidden = V.lab.mode !== 'online'; $('#labOff').hidden = V.lab.mode !== 'offline'; $('.lab-view').hidden = V.lab.mode !== 'online'; });
-  document.querySelectorAll('[data-jump]').forEach(a => a.onclick = () => document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  document.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 };
 
 const RUN = [
@@ -776,7 +779,7 @@ V.training = () => `<h1>Training for Facilitators</h1>
   </div>
   <div class="sec"><h2>Your facilitator badges</h2></div>
   <div class="grid g5">${BADGES.filter(b => b.fac).map(b => `<div class="card badge ${S.badges.includes(b.id) ? '' : 'lock'}"><div class="i">${b.icon}</div><b class="small">${b.t}</b></div>`).join('')}</div>`;
-V.cards = () => `<div class="no-print"><a href="#/training" class="mute">← Training</a><h1 style="margin-top:10px">Printable activity cards</h1><p class="mute">One card per activity: picture, steps and what you need. Print and leave them with mothers.</p><button class="btn" onclick="print()">🖨️ Print all cards</button></div>
+V.cards = () => `<div class="no-print"><a href="#/training" class="mute">← Training</a><h1 style="margin-top:10px">Printable activity cards</h1><p class="mute">One card per activity: picture, steps and what you need. Print and leave them with mothers.</p><button class="btn" data-print>🖨️ Print all cards</button></div>
   <div class="print-cards">${ACTIVITIES.map(a => `<div class="pcard-print card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${a.t}</h3>${pill(DOMAINS[a.dom].c, DOMAINS[a.dom].icon + ' ' + DOMAINS[a.dom].t)}</div>${buildSVG(a.demo, { u: 12 })}<ol>${a.steps.map(s => `<li>${s}</li>`).join('')}</ol><p class="small"><b>You need:</b> ${a.mat}. <b>No bricks?</b> ${a.local}</p></div>`).join('')}</div>`;
 V.module = id => {
   const m = MODULES.find(x => x.id == id); if (!m) return V.notfound();
@@ -827,10 +830,11 @@ V.notfound = () => `<h1>Page not found</h1><a class="btn" href="#/home">Go home<
 function render() {
   stopSpeech(); SND.music(false);
   // New visitors land on the welcome page; returning visitors go straight to Home.
-  const [, r = 'home', arg] = (location.hash || (S.seen ? '#/home' : '#/welcome')).split('/');
-  const view = V[r] && r !== 'notfound' ? V[r] : V.notfound;
-  $('#view').innerHTML = view(arg);
-  view.after && view.after(arg);
+  let [, r = 'home', arg] = (location.hash || (S.seen ? '#/home' : '#/welcome')).split('/');
+  if (!own(V, r)) r = 'notfound';
+  const view = V[r];
+  const html = view(arg); $('#view').innerHTML = html;
+  if (view.after && html !== V.notfound()) view.after(arg); // unknown ids (#/game/zzz) render not-found with no after
   if (window.VOICE_GUIDE) VOICE_GUIDE.page(r, arg); // speaks the page intro when the voice guide is on
   if (typeof syncInstall === 'function') syncInstall();
   animateImpact();

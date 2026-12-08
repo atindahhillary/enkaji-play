@@ -2,3 +2,13 @@
 android/app/build/
 android/.gradle/
 android/app/src/main/assets/
+node_modules/
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+android/local.properties

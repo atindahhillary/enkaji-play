@@ -9,16 +9,12 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// Network first (fresh content when there is signal), cache as the fallback. Fonts: cache first.
+// Network first (fresh content when there is signal), cache as the fallback.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || req.url.endsWith('.apk')) return;
-  const font = /fonts\.(googleapis|gstatic)\.com/.test(req.url);
-  if (!font && new URL(req.url).origin !== location.origin) return;
-  if (font) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; })));
-    return;
-  }
+  // Same origin only: fonts are self-hosted, so nothing cross-origin or opaque ever lands in the cache.
+  if (new URL(req.url).origin !== location.origin) return;
   e.respondWith(fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
     return res;

@@ -3,6 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+// Bound to 127.0.0.1 below: POST /save writes files, so it must not be reachable from the LAN.
 http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x');
   if (q.method === 'POST' && u.pathname === '/save') {
@@ -19,7 +20,8 @@ http.createServer((q, r) => {
     });
     return;
   }
-  const file = path.join(root, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
-  if (!file.startsWith(root)) { r.writeHead(403); return r.end(); }
+  let file; // a bad %-escape used to throw here and kill the server
+  try { file = path.join(root, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname)); } catch { r.writeHead(400); return r.end(); }
+  if (!file.startsWith(root + path.sep)) { r.writeHead(403); return r.end(); } // + sep: blocks sibling folders like ../enkaji-play-sec2
   fs.readFile(file, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' }); r.end(d); });
-}).listen(5177, () => console.log('http://localhost:5177'));
+}).listen(5177, '127.0.0.1', () => console.log('http://localhost:5177'));

@@ -31,7 +31,8 @@ import java.util.Locale;
  * which Android WebView does not have.
  */
 public class MainActivity extends Activity {
-    private static final String START = "https://appassets.androidplatform.net/assets/www/index.html";
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String START = "https://" + APP_HOST + "/assets/www/index.html";
     private static final int MIC_REQUEST = 7;
     private WebView web;
     private TextToSpeech tts;
@@ -67,8 +68,9 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if ("appassets.androidplatform.net".equals(u.getHost())) return false;
-                // Outside links (e.g. Care for Education) open in the phone's browser.
+                if (isApp(u)) return false;
+                // Outside links (e.g. Care for Education) open in the phone's browser; other schemes (intent:, file:, javascript:) are dropped.
+                if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return true;
                 try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
             }
@@ -76,7 +78,9 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                // Mama's Voice recorder asks for the microphone.
+                // Mama's Voice recorder asks for the microphone. Only the app's own origin gets it, and only audio.
+                String[] res = request.getResources();
+                if (!isApp(request.getOrigin()) || res.length != 1 || !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res[0])) { request.deny(); return; }
                 if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     pendingMic = request;
                     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_REQUEST);
@@ -95,6 +99,10 @@ public class MainActivity extends Activity {
         });
 
         if (state != null) web.restoreState(state); else web.loadUrl(START);
+    }
+
+    private static boolean isApp(Uri u) {
+        return u != null && "https".equals(u.getScheme()) && APP_HOST.equals(u.getHost());
     }
 
     private void done(final String id) {
