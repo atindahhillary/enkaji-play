@@ -1,5 +1,6 @@
 # Builds the offline Android app (APK) from the website on every push to main,
 # and publishes it at: https://github.com/atindahhillary/enkaji-play/releases/download/app-latest/enkaji-play.apk
+# and on the website itself: https://enkaji-play.vercel.app/enkaji-play.apk (committed to main with [skip ci]; Vercel deploys it).
 # Signing key: repository secrets KEYSTORE_B64 (base64 PKCS#12) and KEYSTORE_PASS. The key is never
 # created or stored by this workflow; the build stops if the secrets are missing.
 name: Android APK
@@ -32,7 +33,7 @@ jobs:
           W=android/app/src/main/assets/www
           mkdir -p "$W" android/app/src/main/res/mipmap-xxxhdpi
           rsync -a --exclude '.git' --exclude '.github' --exclude 'android' --exclude 'tools' \
-            --exclude 'check.js' --exclude 'voice/review.html' --exclude 'voice/script.html' --exclude '.vercel*' --exclude '*.md' ./ "$W/"
+            --exclude 'check.js' --exclude '*.apk' --exclude 'voice/review.html' --exclude 'voice/script.html' --exclude '.vercel*' --exclude '*.md' ./ "$W/"
           cp icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           du -sh "$W"
 
@@ -64,3 +65,18 @@ jobs:
             --title "Enkaji Play for Android" \
             --notes "Offline Android app. Download enkaji-play.apk, open it on the phone and allow installing from this source. Share it by Bluetooth or Xender, no internet needed."
           gh release upload app-latest enkaji-play.apk --clobber
+
+      - name: Put the APK on the website
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            rm -f enkaji-play.apk; git fetch -q origin main && git checkout -q -f -B main origin/main
+            cp android/app/build/outputs/apk/release/app-release.apk enkaji-play.apk
+            git add enkaji-play.apk
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Update the Android APK on the website [skip ci]"
+            git push -q origin main && exit 0
+            sleep 5
+          done
+          exit 1
