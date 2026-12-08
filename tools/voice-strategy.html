@@ -1,0 +1,84 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Enkaji Play: voice replacement strategy</title><style>
+@page{size:A4;margin:16mm 16mm}body{font-family:Inter,'Segoe UI',Arial,sans-serif;color:#222;font-size:11pt;line-height:1.5}
+h1{font-size:23pt;margin:0;color:#B71C1C}h2{font-size:15pt;color:#0D47A1;border-bottom:3px solid #F57C00;padding-bottom:3px;margin-top:22px;break-after:avoid}
+h3{margin:14px 0 4px;break-after:avoid}.sub{color:#555;margin:2px 0 14px}table{border-collapse:collapse;width:100%;margin:8px 0;break-inside:avoid}
+td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top;font-size:10.5pt}th{background:#E3F2FD}
+.box{background:#FFF3E0;border-left:5px solid #F57C00;padding:9px 13px;margin:10px 0;break-inside:avoid}li{margin:3px 0}code{font-size:9.5pt;background:#f4f4f4;padding:0 3px}
+</style></head><body>
+<h1>Enkaji Play: voice replacement strategy</h1>
+<p class="sub">Every word the app says, in two real voices: Sanau (Kenyan English and Maa) and a child. Prepared {{DATE}}.</p>
+
+<div class="box"><b>Goal.</b> Turn the phone's computer voice off for good. Every page, button, game, lab and story speaks in a real Kenyan voice: Sanau for grown-ups and the narrator, a Maasai child for Naserian and the children's games. Mothers who cannot read can use the whole app by listening.</div>
+
+<h2>1. What we found</h2>
+<table><tr><th>Where the app speaks</th><th>How it speaks today</th></tr>
+<tr><td>Maa words, numbers 1 to 10, the six colours</td><td>Sanau's voice (done)</td></tr>
+<tr><td>25 game praise and instruction lines, in English and Maa</td><td>Sanau's voice (done)</td></tr>
+<tr><td>4 stories, 19 pages, in English, Kiswahili and Maa</td><td>Sanau's voice (done)</td></tr>
+<tr><td>Game sentences, numbers, joining pieces (round 2 script)</td><td>Computer voice: round 2 was never recorded</td></tr>
+<tr><td>30 activities, 6 labs, training modules, Mama and Home pages</td><td>Computer voice through Listen buttons</td></tr>
+<tr><td>New: voice guide, real-things games, guided offline labs</td><td>Computer voice</td></tr></table>
+<p>A crawler (<code>tools/voice-crawl.js</code>) opened all {{ROUTES}} pages and collected every line the app can say. It added these to the narration in the site data and the lines the three new features declare. Lines that can be built from shorter clips are not recorded twice: a game sentence such as "Mama needs 34 sticks for the fire." is "Mama needs" + "thirty" + "four" + "sticks for the fire.", and "Listen to all steps" is "Step" + number + each step.</p>
+
+<h2>2. Who says what</h2>
+<p>The voice follows the character on the screen, so a child always knows who is talking.</p>
+<table><tr><th>Voice</th><th>Speaks for</th></tr>
+<tr><td><b>Sanau</b></td><td>Yeyo (Mama), Koko and Ruth in the games; the story narrator; every Listen button for Mama (activities, labs, Mama page, home); the voice guide (page intros, menus, buttons); facilitator training (English only).</td></tr>
+<tr><td><b>A child (Naserian)</b></td><td>The games Naserian hosts (Code the Cow, Letter Sounds, The Herd Comes and Goes), her real-things rounds, counting along, cheers and praise, the "A child" card on the home page, and the replies Iko and Ipa.</td></tr>
+<tr><td>Kerri the lamb</td><td>Sounds only (no words).</td></tr></table>
+
+<h2>3. Languages</h2>
+<ul><li><b>Kenyan English first, then Maa.</b> Each line for Mama or a child is recorded in English and then in Maa. The <b>Speak Maa</b> switch plays the Maa clip.</li>
+<li><b>Kiswahili stays only where it is the lesson:</b> the Silabi za Nyumbani reading game, and the Kiswahili story pages already recorded. Kiswahili Listen buttons become Maa Listen buttons. Kiswahili numbers in the cattle and firewood games become Maa (1 to 10 now, and up to 100 if Sanau records them) or English.</li>
+<li>Kenyan words people already use in English stay: Hongera, Pole, Sawa sawa, Karibu, Asante.</li>
+<li>Facilitator pages stay English only. Facilitators read, so these lines need no Maa.</li></ul>
+
+<h2>4. How much to record</h2>
+<table><tr><th></th><th>Lines</th><th>Clips (English + Maa)</th><th>Speaking time</th><th>Sessions</th></tr>
+<tr><td>Sanau</td><td>{{S_N}}</td><td>{{S_CLIPS}}</td><td>about {{S_MIN}} minutes</td><td>{{S_SESS}} sessions of about 20 minutes of speaking (about an hour each with breaks)</td></tr>
+<tr><td>Child</td><td>{{C_N}}</td><td>{{C_CLIPS}}</td><td>about {{C_MIN}} minutes</td><td>1 or 2 short sessions (10 to 15 minutes, then play)</td></tr></table>
+<h3>Order (the most-heard lines first)</h3>
+<ol><li><b>Sanau session 1:</b> game lines, real-things games, numbers, market words, colours. Children hear these every day.</li>
+<li><b>Sanau session 2:</b> buttons, menus, the voice guide, the Home and Mama pages, activity and lab names. These make the app usable without reading.</li>
+<li><b>Sanau sessions 3 and 4:</b> activities (the longest part).</li>
+<li><b>Sanau session 5:</b> labs, guided offline labs, lab results, Kiswahili syllables, Maa numbers 11 to 100, facilitator training.</li>
+<li><b>Child:</b> one session at any point. Sanau prompts each line and the child copies.</li></ol>
+<p>The app improves after every session. A line plays in the real voice as soon as its clip arrives, and every other line keeps working until then.</p>
+
+<h2>5. Recording (the "say the number" method)</h2>
+<ul><li>A quiet room with soft things around. The phone about a hand away. One file per script part.</li>
+<li>For every line Sanau says the <b>line number</b>, a short pause, the line in <b>English</b>, a pause, then the line in <b>Maa</b>. Saying the number makes cutting exact, even when she repeats a line.</li>
+<li>Child: a parent is present and has signed consent. Sanau says the line and the child copies it. We keep the child's best take.</li></ul>
+
+<h2>6. Transcription and cutting</h2>
+<ol><li>Run <b>whisper.cpp</b> (already used for rounds 1 and 2) on each file. It gives word timings and recognises the spoken line numbers.</li>
+<li>A cutting script finds each number and splits the audio into the English part and the Maa part at the pause (ffmpeg silence detection).</li>
+<li>Each clip is trimmed, faded in and out (10 ms), set to the same loudness (-16 LUFS) and saved as mono MP3 at 48 kbps to <code>voice/&lt;file&gt;.mp3</code> and <code>voice/&lt;file&gt;_maa.mp3</code>. The file names are printed under every line in the scripts.</li>
+<li>Whisper checks the English clips against the script text. A clip that does not match goes on the review list, not into the app.</li>
+<li>A person listens to every clip on <code>voice/review.html</code> (play, approve, flag), with Sanau for the Maa. Whisper cannot check Maa.</li>
+<li>The Maa wording Sanau used is typed into the manifest, so Maa can be shown on screen too.</li></ol>
+
+<h2>7. Changes in the app (step 3 is done; the rest is done as the clips arrive)</h2>
+<ol><li><b>One list for all lines.</b> <code>voice/lines.json</code> (made by <code>tools/voice-script.js</code>) maps every spoken sentence to its clip, for Sanau and for the child. <code>speak()</code> looks a sentence up there first, then joins pieces (<code>composeKeys</code>), so new pages never need hand-written keys.</li>
+<li><b>Voice by character.</b> Game hosts pass their character to <code>talk()</code>. Naserian's games play the child's clips (<code>c_...</code>) and everything else plays Sanau's.</li>
+<li><b>Numbers.</b> <code>composeKeys</code> now joins numbers up to 999 ("three hundred and forty five") for the labs. In Maa mode, a changing sentence plays Sanau's Maa sentence and then the Maa number.</li>
+<li><b>A test that nothing is silent.</b> <code>check.js</code> fails if any line in <code>lines.json</code> has no clip. When it passes, the computer voice is removed: the <code>speechSynthesis</code> path, the Android TTS bridge and the "Add a Kenyan voice" tip. A clip that fails to load shows the words in a subtitle instead of using a western voice.</li>
+<li><b>Offline and size.</b> About {{MB}} MB of audio. The phone app (APK) includes all of it. The website saves game and menu clips for offline use at once, and saves each activity and lab clip the first time it plays, so the first visit stays light.</li>
+<li><b>Text changes.</b> The home message now says "Maa and English". The child card says "I want to play! Let us go to the games!" in the child's voice.</li></ol>
+
+<h2>8. New in this round: the whole app talks</h2>
+<ul><li><b>Voice guide</b> (on for Mama and children, off for facilitators): every page says where you are and what to do. Tap any card, menu or button once to hear its name, and again to open it. Choices such as predictions, smiley self-checks and levels are spoken.</li>
+<li><b>Games with real things:</b> all 13 games can be played with real beans, stones, cups, coins and a tin drum. The phone runs the rounds, speaks, checks answers and gives the same level beads.</li>
+<li><b>Guided offline labs:</b> all 6 labs walk the group through gathering materials, team jobs, step-by-step building, recording results without typing, and a bar chart that compares the tests.</li></ul>
+
+<h2>9. People and permission</h2>
+<ul><li><b>Sanau:</b> a short written agreement covering how her voice is used (this app, its website and its Android app), the payment, and whether she is named in the credits.</li>
+<li><b>The child:</b> written consent from a parent or guardian. Only the voice is used, as "Naserian", with no real name, face or village. A parent stays in the room, and the child can stop at any time. The clips are deleted if the family asks.</li>
+<li>The raw recordings are stored privately (not in the public code repository). Only the cut clips are published.</li></ul>
+
+<h2>10. Questions to settle</h2>
+<ol><li>Is Sanau happy to record Maa numbers from 11 to 100?</li>
+<li>Who is the child, and is a parent available for the session?</li>
+<li>Keep the Kiswahili story pages as an option, or remove Kiswahili except in Silabi?</li>
+<li>Is the payment for Sanau's sessions agreed?</li></ol>
+</body></html>

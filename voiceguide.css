@@ -1,0 +1,22 @@
+/* Voice guide: the toggle, the "tap again" ring and the small Listen buttons it adds. */
+/* Phones: a round button just above the bottom nav; the words stay for screen readers. */
+.vg-toggle { position: fixed; right: 10px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 3px solid var(--red, #c62828); background: #fff; color: var(--ink, #2b1d16); font: 800 .72rem/1.1 Inter, system-ui, sans-serif; box-shadow: 0 6px 16px rgba(43,29,22,.25); cursor: pointer; }
+.vg-toggle[aria-pressed="true"] { background: var(--red, #c62828); color: #fff; border-color: #fff; }
+.vg-toggle .vg-ic { font-size: 1.4rem; }
+.vg-toggle .vg-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Wider screens: it sits in the red side bar under the nav, so it never covers a game or a page. */
+@media (min-width: 761px) {
+  .vg-toggle { left: 8px; right: auto; bottom: 96px; width: 92px; height: auto; min-height: 64px; padding: 8px 4px; border-radius: 16px; border: 2px solid #fff; background: #8e1414; color: #fff; box-shadow: none; }
+  .vg-toggle[aria-pressed="true"] { background: #fff; color: var(--red, #c62828); }
+  .vg-toggle .vg-t { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
+}
+@media (min-width: 761px) and (max-height: 839px) { .vg-toggle { bottom: 12px; } }
+/* Heard once, tap again to go: a white and blue ring that shows on red, cream and white. */
+.vg-armed { outline: 4px solid #fff !important; outline-offset: 2px; box-shadow: 0 0 0 9px #0D47A1; animation: vgPulse 1s ease-in-out infinite; }
+@keyframes vgPulse { 50% { box-shadow: 0 0 0 14px rgba(13,71,161,.45); } }
+.vg-listen { display: inline-flex; align-items: center; justify-content: center; margin: 0 0 10px; }
+.card > .vg-listen { margin: 8px 0 0; }
+ol.steps > li > .vg-listen { margin: 0 0 0 auto; }
+@media (prefers-reduced-motion: reduce) { .vg-armed { animation: none; } }
+@media (forced-colors: active) { .vg-armed { outline-color: Highlight !important; } }
+@media print { .vg-toggle { display: none !important; } }

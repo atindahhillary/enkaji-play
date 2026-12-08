@@ -171,6 +171,10 @@ function playLine(text, onend, retry) {
 let PIECES = null;
 const EN_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+// 345 -> three hundred and forty five (British/Kenyan "and"). Up to 999, enough for the labs (500 cm).
+const numWords = n => n <= 20 ? [EN_NUM[n]] : n < 100 ? [EN_TENS[Math.floor(n / 10)], ...(n % 10 ? [EN_NUM[n % 10]] : [])]
+  : [EN_NUM[Math.floor(n / 100) % 10], 'hundred', ...(n % 100 ? ['and', ...numWords(n % 100)] : [])];
+console.assert(numWords(345).join(' ') === 'three hundred and forty five' && numWords(500).join(' ') === 'five hundred' && numWords(17)[0] === 'seventeen', 'numWords');
 function composeKeys(text) {
   if (typeof VOICE_SCRIPT2 === 'undefined' || typeof SANAU_LINES === 'undefined') return null;
   if (!PIECES) {
@@ -180,7 +184,7 @@ function composeKeys(text) {
     VOICE_SCRIPT2.forEach(p => p.lines.forEach(t => add(t, VOICE_KEY2(t))));
   }
   if (!PIECES.size) return null;
-  const w = VOICE_WORDS(text).flatMap(x => /^\d+$/.test(x) ? (+x <= 20 ? [EN_NUM[+x]] : [EN_TENS[Math.floor(x / 10) % 10], +x % 10 ? EN_NUM[+x % 10] : null].filter(Boolean)) : [x]);
+  const w = VOICE_WORDS(text).flatMap(x => /^\d+$/.test(x) ? numWords(+x) : [x]);
   const keys = [];
   for (let i = 0; i < w.length;) {
     let hit = 0;

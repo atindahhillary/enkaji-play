@@ -182,7 +182,7 @@ const V = {};
 // ---------- Landing page: the first screen for new visitors ----------
 // The offline Android app, rebuilt by GitHub Actions on every push (see .github/workflows/android.yml).
 const APK_URL = 'https://github.com/atindahhillary/enkaji-play/releases/download/app-latest/enkaji-play.apk';
-const HOOK_EN = 'Supa! Takwenya! Every enkaji is a classroom. Six bricks, five minutes a day, and the best teacher a child will ever have: Mama. Games, stories and activities in Maa, Swahili and English. No reading needed.';
+const HOOK_EN = 'Supa! Takwenya! Every enkaji is a classroom. Six bricks, five minutes a day, and the best teacher a child will ever have: Mama. Games, stories and activities in Maa and English. No reading needed.';
 const HOOK_SW = 'Habari! Kila nyumba ni darasa. Matofali sita, dakika tano kwa siku, na mwalimu bora wa mtoto: Mama. Michezo, hadithi na shughuli kwa Kimaasai, Kiswahili na Kiingereza. Huhitaji kusoma.';
 V.welcome = () => {
   // Golden hour in the Mara, rendered in 3D (tools/studio3d.html): the family playing with bricks by their enkaji.
@@ -313,7 +313,7 @@ V.home = () => {
 
   <section class="who"><h2>Who is using the phone?</h2>
     <div class="roles">
-      ${role('child', '#/games', AV('girl', 'A child', '#e1f5fe'), 'A child', 'A child wants to play. Go to the games.')}
+      ${role('child', '#/games', AV('girl', 'A child', '#e1f5fe'), 'A child', 'I want to play! Let us go to the games!')}
       ${role('mama', '#/mothers', AV('mama', 'Mama', '#ffe9d6'), 'Mama', 'Mama. Picture and voice guides for teaching at home.')}
       ${role('leader', '#/training', AV('man', 'Facilitator', '#e3f2fd'), 'Facilitator', 'Facilitator training sessions.')}
     </div></section>
@@ -349,7 +349,7 @@ V.bricks = () => `
   <h1>What is Six Bricks?</h1>
   <p class="mute" style="max-width:720px">Six Bricks is a set of six different coloured DUPLO bricks, a LEGO Foundation tool developed by Hands on Technologies and spread across Africa by <a href="https://www.carefored.co.za/" target="_blank" rel="noopener">Care for Education</a>. Their big idea: children learn through <b>construction, not instruction</b>. A few minutes a day builds memory, movement, language, numbers and self-control.</p>
   <div class="sec"><h2>The six colours</h2><span class="mute small">Tap to hear</span></div>
-  <div class="bricks6">${BRICKS.map(b => `<div class="bk-wrap"><button class="bk ${b.k}" style="background:${b.hex}" data-say="${b.name}. ${b.sw}" data-lang="en">${b.name}<small>${b.sw}</small><small>${b.idea}</small></button><button class="listen" data-maa="${BRICK_MAA[b.k]}" aria-label="${b.name} in Maa">🔊 Maa</button></div>`).join('')}</div>
+  <div class="bricks6">${BRICKS.map(b => `<div class="bk-wrap"><button class="bk ${b.k}" style="background:${b.hex}" data-say="${b.name}" data-lang="en">${b.name}<small>${b.sw}</small><small>${b.idea}</small></button><button class="listen" data-maa="${BRICK_MAA[b.k]}" aria-label="${b.name} in Maa">🔊 Maa</button></div>`).join('')}</div>
   <div class="sec"><h2>The Home Play Circle</h2></div>
   <div class="grid g3">
     <div class="card"><h3>1. Greet 👋 <span class="mute small">1 min</span></h3><p>Say "Takwenya!" or "Supa!". Hold the six bricks. Name the colours together.</p></div>
@@ -407,10 +407,11 @@ V.game = id => {
   ${CBE[id] ? `<p class="cbe-tag">📘 ${CBE[id]}</p>` : ''}
   <div class="levels" role="group" aria-label="Level">${LEVELS.map((L, i) => `<button class="lvl-b ${tier === i + 1 ? 'on' : ''}" data-tier="${i + 1}" aria-pressed="${tier === i + 1}">${L.icon} ${L.t} <span class="lvl-bead ${done > i ? 'got' : ''}" style="--bc:${L.bead}" title="${L.beadName} bead"></span></button>`).join('')}</div>
   <div class="lvl-progress" id="lvlProg"></div>
-  <div class="row" style="margin:0 0 10px">${maaBtn()}</div>
+  <div class="row" style="margin:0 0 10px">${maaBtn()}<span class="play-mode" role="group" aria-label="How to play"><button class="chip" data-gmode="phone" aria-pressed="${V.game.mode !== 'real'}">📱 On the phone</button><button class="chip" data-gmode="real" aria-pressed="${V.game.mode === 'real'}">🫘 With real things</button></span></div>
   <div class="card gamebox" id="game"></div>`;
 };
 V.game.tier = {};
+V.game.mode = 'phone'; // phone: the screen game; real: the same game with real beans, cups and stones (unplugged.js)
 V.game.after = id => {
   document.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { V.game.tier[id] = +b.dataset.tier; render(); });
   const tier = V.game.tier[id];
@@ -418,7 +419,10 @@ V.game.after = id => {
     $('#lvlProg').innerHTML = got ? `<span class="lvl-bead got" style="--bc:${L.bead}"></span> <b>${L.t} complete!</b> You earned the ${L.beadName} bead.`
       : `<span class="lvl-bead" style="--bc:${L.bead}"></span> Win <b>${LEVEL_GOAL - n}</b> more to earn the <b>${L.beadName} bead</b> ${'●'.repeat(n)}${'○'.repeat(LEVEL_GOAL - n)}`; };
   prog();
-  GAME_MOUNT[id]($('#game'), { star, badge, bump, speak, tier, played: () => { playedGame(id); levelWin(id, tier); prog(); } });
+  document.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { V.game.mode = b.dataset.gmode; V.game.scrollNext = true; render(); });
+  const mount = V.game.mode === 'real' && typeof UNPLUGGED_MOUNT !== 'undefined' && UNPLUGGED_MOUNT[id] ? UNPLUGGED_MOUNT[id] : GAME_MOUNT[id];
+  if (V.game.scrollNext) { V.game.scrollNext = false; $('#game').scrollIntoView({ block: 'start' }); } // after a mode or level change
+  mount($('#game'), { star, badge, bump, speak, tier, played: () => { playedGame(id); levelWin(id, tier); prog(); } });
 };
 
 V.stories = () => `<h1>Mara Stories</h1><p class="mute">Animated stories that read themselves aloud in English, with Swahili lines. Each ends with a brick challenge.</p>
@@ -687,7 +691,7 @@ V.lab = id => {
         <div class="lab-kit local"><h3>With what you have (same job)</h3><ul>${l.local.map(x => `<li>${x}</li>`).join('')}</ul></div></div>
       <h3>Build and test</h3><ol class="steps">${l.build.map((s, i) => `<li style="--sc:${l.c}"><span>${s}</span>${listenBtn(s)}</li>`).join('')}</ol>
       <p class="small mute">Work in groups of four: a builder, a tester, a measurer and a recorder. Swap jobs each test.</p></div>
-    <h3 style="margin-top:18px">My results</h3><p class="small mute" style="margin-top:0">The simulation fills this in for you. Testing offline? Type your results in the last row.</p>
+    <h3 style="margin-top:18px">My results</h3><p class="small mute" style="margin-top:0">The simulation and the offline guide both fill this in for you. You can also type a result in the last row.</p>
     <div class="lab-table" id="labTable">${labTable(l, st)}</div></section>
 
   <section class="card lab-sec" id="lab-explain"><h2>3 · Explain</h2><div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><p style="flex:1;margin:0">${l.explain}</p>${listenBtn(l.explain)}</div>
@@ -731,6 +735,7 @@ V.lab.after = id => {
   // The online lab is a live 3D Mara world (3d/labs3d.js, loaded only here). Phones without WebGL, or anyone
   // who picks the simple view, get the 2D lab. Both use the same physics and fill the same table.
   const sim = $('#labSim'), api = { record, say: t => { hush(); speak(t, 'en'); } };
+  if (typeof LAB_OFFLINE_MOUNT === 'function') LAB_OFFLINE_MOUNT($('#labOff'), l, api); // guided, voiced local-materials lab
   const go2d = () => { if (sim.isConnected) { sim.innerHTML = ''; l.mount(sim, api); } };
   if (sim) {
     if (S.lab2d) go2d();
@@ -820,6 +825,7 @@ function render() {
   const view = V[r] && r !== 'notfound' ? V[r] : V.notfound;
   $('#view').innerHTML = view(arg);
   view.after && view.after(arg);
+  if (window.VOICE_GUIDE) VOICE_GUIDE.page(r, arg); // speaks the page intro when the voice guide is on
   if (typeof syncInstall === 'function') syncInstall();
   animateImpact();
   const navKey = { welcome: 'home', activity: 'activities', game: 'games', story: 'stories', module: 'training', cards: 'training', bricks: 'home' }[r] || r;

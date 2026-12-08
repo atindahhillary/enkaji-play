@@ -1,0 +1,133 @@
+/* labs-offline.css: the guided Offline tab of each Hands-on Lab (labs-offline.js). --lc is the lab's own colour.
+   Buttons darken the lab colour so white text keeps AA contrast even on the light sky-blue and orange labs. */
+#labOff { scroll-margin-top: 84px; }
+.lo { --lcd: color-mix(in srgb, var(--lc) 52%, #000); --lct: color-mix(in srgb, var(--lc) 14%, #fff); }
+.lo button { font: inherit; color: var(--ink); min-height: 48px; }
+.lo-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+.lo-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-weight: 800; font-size: .78rem; }
+.lo-tabs button span { font-size: 1.5rem; line-height: 1; }
+.lo-tabs button[aria-current="step"] { background: var(--lcd); border-color: var(--lcd); color: #fff; }
+.lo-say { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 1.05rem; background: var(--lct); border-radius: 14px; padding: 8px 12px; margin: 0 0 12px; }
+.lo-ask { border: 0; border-radius: 99px; background: #fff3d6; color: #6b4600 !important; font-weight: 800; min-width: 48px; padding: 6px 12px; flex: none; }
+.lo-nav { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin-top: 14px; }
+.lo-nav .btn { min-height: 52px; flex: 1 1 140px; }
+.lo .lo-go { background: var(--lcd); color: #fff; }
+.lo .lo-alt { background: #fff; color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
+.lo .btn:disabled { opacity: .45; }
+
+/* 1 Gather: big picture cards that tick */
+.lo-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.lo-mat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border: 3px solid var(--line); border-radius: 18px; background: #fff; text-align: center; }
+.lo-pic { height: 76px; display: grid; place-items: center; font-size: 3.4rem; line-height: 1; }
+.lo-pic img { max-height: 76px; max-width: 110px; object-fit: contain; }
+.lo-t { font-size: .82rem; line-height: 1.3; }
+.lo-tick { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #fff; background: #2E7D32; transform: scale(0); transition: transform .2s; }
+.lo-mat[aria-pressed="true"] { border-color: #2E7D32; background: #eef8e6; }
+.lo-mat[aria-pressed="true"] .lo-tick { transform: scale(1); }
+.lo-kit { margin: 10px 0 0; color: var(--mute); }
+
+/* 2 Team jobs */
+.lo-roles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.lo-role { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border: 3px solid var(--line); border-radius: 18px; background: #fff; }
+.lo-ric { font-size: 2.2rem; line-height: 1; }
+.lo-kid { position: relative; width: 64px; height: 64px; border-radius: 50%; border: 5px solid var(--kc); background: color-mix(in srgb, var(--kc) 18%, #fff); overflow: visible; }
+.lo-kid img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+.lo-kid i { position: absolute; right: -8px; bottom: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--kc); color: #fff; font-style: normal; font-size: .95rem; display: grid; place-items: center; }
+
+/* 3 Build: one big step at a time */
+.lo-prog { display: flex; gap: 4px; margin-bottom: 10px; }
+.lo-prog i { flex: 1; height: 14px; border-radius: 4px; background: #e9dcc4; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); transition: background .3s; }
+.lo-stepcard { border: 3px solid var(--lc); border-radius: 20px; overflow: hidden; background: #fff; }
+.lo-svg { display: block; width: 100%; height: auto; max-height: 260px; }
+.lo-stxt { display: flex; gap: 12px; align-items: flex-start; padding: 12px; }
+.lo-stxt p { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.4; }
+.lo-n { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 1.3rem; color: #fff; background: var(--lcd); }
+
+/* 4 Test and record */
+.lo-f { border: 2px solid var(--line); border-radius: 18px; padding: 10px; margin-bottom: 10px; background: #fff; }
+.lo-q { margin-bottom: 8px; font-size: .95rem; }
+.lo-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lo-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 3px solid var(--line); border-radius: 16px; background: #fff; font-weight: 800; }
+.lo-cic { font-size: 1.6rem; line-height: 1; }
+.lo-chip[aria-pressed="true"] { border-color: var(--lcd); background: var(--lct); box-shadow: 0 0 0 2px var(--lcd); }
+.lo-num { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.lo-val { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.lo-num > button:not(.lo-spoon) { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--lcd); background: #fff; color: var(--lcd); font-size: 2rem; font-weight: 900; line-height: 1; }
+.lo-num output { min-width: 56px; text-align: center; font-size: 2rem; font-weight: 900; }
+.lo-u { font-weight: 800; color: var(--mute); }
+.lo-pics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; font-size: 1.5rem; line-height: 1; }
+.lo-pics img { height: 28px; }
+.lo-cap { width: 22px; height: 22px; border-radius: 50%; background: #c62828; border: 2px solid #2a1a12; }
+.lo-marks { margin-top: 8px; display: grid; grid-template-columns: auto repeat(4, 1fr); } .lo-marks .lo-chip { justify-content: center; font-size: 1.1rem; padding: 6px; }
+.lo-spoon { min-height: 60px !important; padding: 6px 20px; border-radius: 99px; border: 0; background: var(--lcd); color: #fff !important; font-size: 1.3rem; font-weight: 900; }
+.lo-stick { display: grid; grid-template-columns: repeat(5, 1fr); row-gap: 4px; margin: 10px 0 8px; }
+.lo-ric img { height: 2.2rem; }
+.lo-sw { width: 30px; height: 30px; border-radius: 8px; border: 2px solid #2a1a12; display: inline-block; }
+.lo-sn { grid-column: 1 / -1; font-weight: 900; margin-bottom: 4px; }
+.lo-stick button { min-width: 0; border: 2px solid #2a1a12; border-left-width: 1px; border-right-width: 1px; background: #ffe9a8; padding: 0; position: relative; }
+.lo-stick button b { font-size: .8rem; }
+.lo-stick button[aria-pressed="true"] { background: #FB8C00; }
+.lo-stick button:nth-of-type(5n + 1) { border-radius: 8px 0 0 8px; } .lo-stick button:nth-of-type(5n) { border-radius: 0 8px 8px 0; }
+.lo-timer { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.lo-clock { font-size: 2.2rem; font-weight: 900; min-width: 70px; }
+.lo-win { margin-top: 12px; text-align: center; border-radius: 18px; padding: 12px; background: #eef8e6; border: 3px solid #2E7D32; animation: loIn .4s ease-out; }
+.lo-win p { font-weight: 800; font-size: 1.1rem; margin: 6px 0; }
+.lo-burst { display: inline-block; font-size: 3rem; animation: loBurst .9s ease-out; }
+
+/* 5 Compare: a pure CSS bar chart */
+.lo-chart { display: flex; align-items: flex-end; gap: 8px; height: 220px; padding: 8px 8px 0; border-bottom: 3px solid #2a1a12; background: repeating-linear-gradient(0deg, #fff 0 43px, #f1e6d2 43px 44px); border-radius: 14px 14px 0 0; }
+.lo-bar { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.lo-cols { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.lo-cols i { flex: 1; max-width: 46px; border-radius: 8px 8px 0 0; position: relative; animation: loUp .7s ease-out; transform-origin: bottom; box-shadow: inset 0 -6px 0 rgba(0,0,0,.15); }
+.lo-cols b { font-style: normal; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .72rem; white-space: nowrap; color: var(--ink); }
+.lo-tn { font-weight: 900; margin-top: 4px; }
+.lo-bar small { font-size: 1.05rem; text-align: center; line-height: 1.1; overflow-wrap: anywhere; min-height: 2.2em; }
+.lo-pred { margin-top: 12px; background: #fff8e1; border-radius: 14px; padding: 10px 14px; }
+
+.lo-full { margin-top: 14px; } .lo-full summary { cursor: pointer; font-weight: 800; min-height: 48px; display: flex; align-items: center; padding: 0 6px; }
+
+/* Step drawings and small celebrations (the site turns all of these off for reduced motion) */
+.lo-svg * { transform-box: fill-box; }
+.lo-drop { animation: loDrop .8s ease-out both; } .lo-d1 { animation-delay: .4s; } .lo-d2 { animation-delay: .8s; }
+.lo-slide { animation: loSlide 2.4s ease-in infinite; }
+.lo-grow { transform-origin: left; animation: loGrow 1.6s ease-out both; }
+.lo-bob { animation: loBob 1.2s ease-in-out infinite; }
+.lo-lift { animation: loLift 2.6s ease-in-out infinite; }
+.lo-tipl { transform-origin: center; animation: loTip 1.4s ease-out both; }
+.lo-wob { transform-origin: center; animation: loWob 2.4s ease-in-out infinite; }
+.lo-rain { animation: loRain .7s linear infinite; }
+.lo-fill { transform-origin: bottom; animation: loFill 2.4s ease-out infinite; }
+.lo-walk { animation: loWalk 3s steps(6) infinite; }
+.lo-bump { animation: loBump 1.6s ease-in-out infinite; }
+.lo-pulse { transform-origin: center; animation: loPulse 1.2s ease-in-out infinite; }
+.lo-pop { animation: loBurst .5s ease-out; display: inline-block; }
+.lo-blink { animation: loBlink 1s steps(2) infinite; }
+.lo-swapa { animation: loSwapA 2.4s ease-in-out infinite; } .lo-swapb { animation: loSwapB 2.4s ease-in-out infinite; }
+@keyframes loDrop { from { transform: translateY(-50px); opacity: 0; } }
+@keyframes loSlide { 0% { transform: translateX(0); } 70%, 100% { transform: translateX(132px); } }
+@keyframes loGrow { from { transform: scaleX(0); } }
+@keyframes loBob { 50% { transform: translateY(-6px); } }
+@keyframes loLift { 0%, 15% { transform: translateY(0); } 60%, 80% { transform: translateY(-34px); } }
+@keyframes loTip { to { transform: rotate(-9deg); } }
+@keyframes loWob { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes loRain { from { transform: translateY(0); } to { transform: translateY(40px); } }
+@keyframes loFill { from { transform: scaleY(.1); } }
+@keyframes loWalk { from { transform: translateX(0); } to { transform: translateX(144px); } }
+@keyframes loBump { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(46px); } 55% { transform: translateX(38px); } }
+@keyframes loPulse { 50% { transform: scale(1.18); } }
+@keyframes loBurst { 0% { transform: scale(.2) rotate(-30deg); opacity: 0; } 60% { transform: scale(1.3) rotate(8deg); opacity: 1; } }
+@keyframes loBlink { 50% { opacity: 0; } }
+@keyframes loIn { from { transform: translateY(10px); opacity: 0; } }
+@keyframes loUp { from { transform: scaleY(0); } }
+@keyframes loSwapA { 50% { transform: translateX(52px); } } @keyframes loSwapB { 50% { transform: translateX(-52px); } }
+
+@media (max-width: 420px) {
+  .lo-tabs button { font-size: .68rem; } .lo-tabs button span { font-size: 1.3rem; }
+  .lo-mats { grid-template-columns: 1fr 1fr; } .lo-pic { height: 64px; font-size: 2.8rem; } .lo-pic img { max-height: 64px; }
+}
+/* Paper copy: the guided flow is screen-only; the full list prints open (labs-offline.js opens it on beforeprint). */
+@media print { .lo-full summary { display: none; } }
+.lo-safe { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 12px; border-radius: 14px; background: #fff3d6; border: 2px solid #B34700; color: #5a2a00; font-weight: 700; font-size: .92rem; }
+.lo-safe span { font-size: 1.6rem; white-space: nowrap; }
+/* The 2D-view chip is for the online sim only: .row's display:flex was beating the hidden attribute on the Offline tab. */
+.lab-view[hidden] { display: none !important; }

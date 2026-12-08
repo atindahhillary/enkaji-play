@@ -52,8 +52,10 @@ async function talk(parts) {
     if (talk.id !== id) return;
     await new Promise(res => {
       // Safety net only, for engines that never report the end: long enough for the longest line.
-      const t = setTimeout(res, p.maa ? 9000 : Math.max(6000, (p.sw || p.en || '').length * 110 + 2500));
-      const done = () => { clearTimeout(t); res(); };
+      const t = setTimeout(() => done(), p.maa ? 9000 : Math.max(6000, (p.sw || p.en || '').length * 110 + 2500));
+      // A newer line (or hush) cuts this one off: finish at once instead of waiting for the safety timer.
+      const iv = setInterval(() => { if (talk.id !== id) done(); }, 200);
+      const done = () => { clearTimeout(t); clearInterval(iv); res(); };
       if (p.maa) {
         REC.play('maa-' + p.maa).then(a => a || playSanau(p.maa)).then(a => { if (a) { a.onended = done; a.onerror = done; } else done(); });
       } else speak(p.sw || p.en, p.sw ? 'sw' : 'en', done);
