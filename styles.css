@@ -359,6 +359,11 @@ svg.avatar { border-radius: 50%; display: block; aspect-ratio: 1; }
 
 .apk-chip { text-decoration: none; display: inline-flex; align-items: center; background: #e8f5e9 !important; color: #1B5E20 !important; }
 [data-apk][hidden] { display: none !important; }
+.apk-qr { margin: 14px auto 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; padding: 10px 10px 8px; background: #fff; border-radius: 16px; box-shadow: var(--sh); }
+.apk-qr img { display: block; width: 132px; height: 132px; }
+.apk-qr figcaption { font-weight: 800; font-size: .85rem; color: var(--ink, #2b1d16); }
+.install-card .apk-qr { margin: 0; }
+@media (max-width: 760px) { .install-card .apk-qr { margin: 0 auto; } }
 
 /* ===== Impact hook (Mothers Who Teach) ===== */
 .impact { margin: 22px 0; }

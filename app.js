@@ -183,6 +183,8 @@ const V = {};
 // The offline Android app, rebuilt by GitHub Actions on every push (see .github/workflows/android.yml).
 // Served by this site (the Android build copies each new APK here), so it downloads straight from enkaji-play.vercel.app.
 const APK_URL = 'enkaji-play.apk';
+// QR code for the same link (assets/apk-qr.svg): a laptop or a friend's phone shows it, another phone scans it. Hidden inside the app.
+const apkQR = () => `<figure class="apk-qr" data-apk><img src="assets/apk-qr.svg" width="132" height="132" alt="QR code: scan it to download the Enkaji Play Android app"><figcaption>📷 Scan to get the Android app</figcaption></figure>`;
 const HOOK_EN = 'Supa! Takwenya! Every enkaji is a classroom. Six bricks, five minutes a day, and the best teacher a child will ever have: Mama. Games, stories and activities in Maa and English. No reading needed.';
 const HOOK_SW = 'Habari! Kila nyumba ni darasa. Matofali sita, dakika tano kwa siku, na mwalimu bora wa mtoto: Mama. Michezo, hadithi na shughuli kwa Kimaasai, Kiswahili na Kiingereza. Huhitaji kusoma.';
 V.welcome = () => {
@@ -226,7 +228,7 @@ V.welcome = () => {
     <div class="row"><a class="btn alt" href="#/guide">📝 Facilitators: make your own guide →</a></div></div></section>
 
   <section class="l-final"><h2>Start today. Five minutes. Six bricks.</h2><p>Open it once with signal and it keeps working offline. Install it on your phone like an app.</p>
-    <div class="l-ctas"><button class="btn big install-big" data-install>📲 Install the app</button><a class="btn big install-big" data-apk href="${APK_URL}" download="enkaji-play.apk">🤖 Download Android APK</a><a class="btn big" href="#/games">▶ Play now</a><a class="btn big alt" href="#/mothers">👩🏾 I'm a Mama</a><a class="btn big alt" href="#/training">🎓 I'm a facilitator</a></div></section>
+    <div class="l-ctas"><button class="btn big install-big" data-install>📲 Install the app</button><a class="btn big install-big" data-apk href="${APK_URL}" download="enkaji-play.apk">🤖 Download Android APK</a><a class="btn big" href="#/games">▶ Play now</a><a class="btn big alt" href="#/mothers">👩🏾 I'm a Mama</a><a class="btn big alt" href="#/training">🎓 I'm a facilitator</a></div>${apkQR()}</section>
   </div>`;
 };
 V.welcome.after = () => {
@@ -475,7 +477,7 @@ V.mothers = () => {
     <p style="font-size:1.1rem;max-width:560px">You are your child's first and best teacher. You already teach beadwork, songs, cooking and respect. Six bricks add a little play to the day you already have.</p>
     ${listenBtn('Takwenya Mama! You are your child\'s first and best teacher. You do not need to read to teach. Look at the pictures, press the listen button, and play together for five minutes every day.', 'en', '🔊 Listen, Mama')} ${listenBtn('Habari Mama! Wewe ni mwalimu wa kwanza wa mtoto wako. Huhitaji kusoma ili kufundisha. Angalia picha, bonyeza kitufe cha kusikiliza, na mcheze pamoja dakika tano kila siku.', 'sw', '🔊 Sikiliza kwa Kiswahili')}</div></section>
   ${impactHook()}
-  <div class="card install-card"><span style="font-size:2.4rem">📲</span><div style="flex:1"><h3 style="margin:0">Put Enkaji Play on your phone</h3><p class="mute" style="margin:4px 0 0">One tap. It gets its own icon and works without signal.</p></div><button class="btn" data-install>Install</button><a class="btn alt" data-apk href="${APK_URL}" download="enkaji-play.apk">🤖 APK</a></div>
+  <div class="card install-card"><span style="font-size:2.4rem">📲</span><div style="flex:1"><h3 style="margin:0">Put Enkaji Play on your phone</h3><p class="mute" style="margin:4px 0 0">One tap. It gets its own icon and works without signal.</p></div><button class="btn" data-install>Install</button><a class="btn alt" data-apk href="${APK_URL}" download="enkaji-play.apk">🤖 APK</a>${apkQR()}</div>
   <div class="sec"><h2>How to use this</h2></div>
   <div class="how4"><div><span>👀</span>Look at the picture</div><div><span>🔊</span>Press Listen</div><div><span>🧱</span>Play 5 minutes</div><div><span>🤗</span>Praise the trying</div></div>
   <div class="sec"><h2>🤱🏾 Play together on the phone</h2>${listenBtn('Play together on the phone. Sit with your child. Sort the harvest, milk the cow, and play the drum. Then play the same game with real beans, cups and a tin drum.', 'en', '🔊')}</div>
