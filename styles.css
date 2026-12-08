@@ -502,3 +502,17 @@ img.cow3d { object-fit: contain; }
 .lab-meter { flex: 1 1 140px; max-width: 260px; height: 16px; border-radius: 99px; background: #eee; overflow: hidden; border: 2px solid var(--line); }
 .lab-meter i { display: block; height: 100%; width: 0; background: #43A047; transition: width .5s; }
 .lab-view { margin: -4px 0 10px; }
+
+/* Plan with AI (#/assistant) */
+.ai-note { max-width: 720px; background: #e3f2fd; border-left: 5px solid var(--b); border-radius: 12px; padding: 10px 14px; }
+.ai-off { background: #fff3e0; border-left: 5px solid var(--o); border-radius: 12px; padding: 12px 14px; margin: 16px 0; }
+.ai-wait { margin-top: 16px; font-weight: 700; animation: aiPulse 1.4s ease-in-out infinite; }
+@keyframes aiPulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .ai-wait { animation: none; } }
+.ai-plan { margin-top: 16px; }
+.ai-say { background: #ffebee; border-radius: 12px; padding: 8px 12px; }
+.ai-rubric th { width: 130px; text-align: left; }
+.g-rubric.ai-rubric td { text-align: left; width: auto; height: auto; }
+.ai-vote { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-weight: 700; }
+.ai-vote [aria-pressed="true"] { outline: 3px solid var(--o); }
+.ai-past { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; margin-bottom: 8px; font: inherit; cursor: pointer; border: 0; }

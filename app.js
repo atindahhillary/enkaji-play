@@ -347,6 +347,7 @@ V.home = () => {
     <a class="card entry" href="#/bricks"><span class="em">🌈</span><div><h3>What is Six Bricks?</h3><p class="mute small" style="margin:0">The six colours, the rules and the Home Play Circle.</p></div></a>
     <a class="card entry" href="#/labs"><span class="em">🔬</span><div><h3>Hands-on Labs</h3><p class="mute small" style="margin:0">Ramps, pulleys, bridges and coding: online or with things from home.</p></div></a>
     <a class="card entry" href="#/guide"><span class="em">📝</span><div><h3>My Facilitator Guide</h3><p class="mute small" style="margin:0">Fill in your details and get a plan for your own group.</p></div></a>
+    <a class="card entry" href="#/assistant"><span class="em">✨</span><div><h3>Plan with AI</h3><p class="mute small" style="margin:0">A play plan for literacy or numeracy, with tips to say to Mama. Needs internet.</p></div></a>
   </div>
   <div class="card home-apk" data-apk>${apkQR()}<div><h3 style="margin:0">📲 Get the Android app</h3><p class="mute" style="margin:4px 0 10px">Scan the code with another phone, or tap to download. It works without signal.</p><a class="btn" href="${APK_URL}" download="enkaji-play.apk">🤖 Download the APK</a></div></div>`;
 };
@@ -560,6 +561,7 @@ V.guide = () => {
   return `<div class="no-print"><a href="#/training" class="mute">← Training</a>
   <h1 style="margin-top:10px">My Facilitator Guide</h1>
   <p class="mute" style="max-width:720px">Tell us about you and your children. Enkaji Play makes a guide just for your group, following the <b>Six Bricks</b> approach from Care for Education and Kenya's <b>Competency-Based Education (CBE)</b>. Your details stay on this phone.</p>
+  <p class="small"><a href="#/assistant">✨ Want one session planned for a class? Try Plan with AI →</a></p>
   <form class="card gform" id="gform">
     <div class="grid g2">
       <label>Your name<input name="name" required maxlength="60" value="${esc(g.name)}" placeholder="e.g. Grace Naisiae"></label>
@@ -596,6 +598,110 @@ V.guide.after = () => {
   };
 };
 V.team = V.guide; V.team.after = V.guide.after; // old links to the Team page land here
+
+// ---------- Plan with AI: a short lesson plan from Claude (api/assistant.js) ----------
+// Only the choices below are sent: never names or anything typed. Same lists as api/assistant.js.
+// Offline or on error, the fixed My Facilitator Guide template is shown instead.
+const AI = {
+  grades: ['PP1', 'PP2', 'Grade 1', 'Grade 2', 'Grade 3'],
+  strands: {
+    literacy: ['Listening and speaking', 'Reading: letter sounds and words', 'Writing: pre-writing and letters', 'Language use: new words and sentences'],
+    numeracy: ['Classification and sorting', 'Numbers: counting and number sense', 'Measurement: longer, heavier, more', 'Geometry: shapes and patterns'],
+  },
+  mins: [10, 15, 20, 30, 40],
+  materials: ['Six Bricks', 'sticks', 'stones', 'beans', 'bottle tops', 'maize seeds', 'beads', 'sand to draw in', 'paper and pencil'],
+  mama: { reads: 'Reads well', some: 'Reads a little', none: 'Does not read' },
+  langs: { en: 'Kenyan English', sw: 'Kiswahili' },
+  def: { grade: 'PP2', focus: 'numeracy', strand: 'Numbers: counting and number sense', mins: 20, materials: ['Six Bricks', 'stones', 'beans'], mama: 'some', lang: 'en' },
+  // The Android app runs the site from inside the APK, so it calls the live site's API.
+  url: location.host === 'appassets.androidplatform.net' ? 'https://enkaji-play.vercel.app/api/assistant' : '/api/assistant',
+};
+const aiState = () => (S.ai = S.ai || { last: { ...AI.def }, plans: [] });
+
+V.assistant = () => {
+  const v = aiState().last, opt = (list, cur) => list.map(x => `<option ${x == cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const radio = (name, obj, cur) => Object.entries(obj).map(([k, t]) => `<label class="gchk"><input type="radio" name="${name}" value="${k}" ${k === cur ? 'checked' : ''}> ${t}</label>`).join('');
+  const past = aiState().plans;
+  return `<div class="no-print"><a href="#/training" class="mute">← Training</a>
+  <h1 style="margin-top:10px">✨ Plan with AI</h1>
+  <p class="mute" style="max-width:720px">Pick your children's class, what you want to teach and what you have at home. The AI writes a short Six Bricks play plan, a CBE check for understanding and three tips you can say to Mama.</p>
+  <p class="ai-note">🔒 Only the choices on this form are sent. No names, no photos, nothing about any child. The AI needs internet; without it you get the <a href="#/guide">My Facilitator Guide</a> plan instead.</p>
+  <form class="card gform" id="aiform">
+    <div class="grid g2">
+      <label>Class<select name="grade">${opt(AI.grades, v.grade)}</select></label>
+      <label>Time available (minutes)<select name="mins">${opt(AI.mins, v.mins)}</select></label>
+      <label>Focus<select name="focus">${Object.keys(AI.strands).map(k => `<option value="${k}" ${k === v.focus ? 'selected' : ''}>${k === 'literacy' ? '🔤 Literacy' : '🔢 Numeracy'}</option>`).join('')}</select></label>
+      <label>CBE strand<select name="strand">${opt(AI.strands[v.focus], v.strand)}</select></label>
+    </div>
+    <fieldset><legend>Materials at home</legend>${AI.materials.map(m => `<label class="gchk"><input type="checkbox" name="materials" value="${esc(m)}" ${v.materials.includes(m) ? 'checked' : ''}> ${esc(m)}</label>`).join('')}</fieldset>
+    <fieldset><legend>Mama</legend>${radio('mama', AI.mama, v.mama)}</fieldset>
+    <fieldset><legend>Write the plan in</legend>${radio('lang', AI.langs, v.lang)}</fieldset>
+    <div class="row"><button class="btn big" type="submit">✨ Make a plan</button></div>
+  </form></div>
+  <div id="aiOut" aria-live="polite"></div>
+  ${past.length ? `<div class="sec no-print"><h2>Recent plans</h2><span class="small mute">Kept on this phone only</span></div>
+  <div class="no-print">${past.map((p, i) => `<button class="card ai-past" data-aipast="${i}"><b>${esc(p.plan.title)}</b><span class="small mute">${esc(p.in.grade)} · ${esc(p.in.strand)} · ${p.in.mins} min${p.vote ? (p.vote > 0 ? ' · 👍' : ' · 👎') : ''}</span></button>`).join('')}</div>` : ''}`;
+};
+
+function aiPlanHTML(rec) {
+  const p = rec.plan, sw = rec.in.lang === 'sw', L = sw ? 'sw' : 'en', li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+  return `<article class="guide ai-plan">
+  <header class="g-cover"><div class="g-brand">✨ Enkaji Play · Plan with AI</div><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>
+    <div class="g-facts"><span>👧🏾 ${esc(rec.in.grade)}</span><span>${rec.in.focus === 'literacy' ? '🔤' : '🔢'} ${esc(rec.in.strand)}</span><span>⏱ ${rec.in.mins} min</span><span>🧱 ${esc(rec.in.materials.join(', '))}</span></div></header>
+  <section><h2>${sw ? 'Kuchangamsha' : 'Warm-up'} · ${p.warmup.mins} min</h2><ol>${li(p.warmup.steps)}</ol></section>
+  ${p.activities.map((a, i) => `<section><h2>${i + 1}. ${esc(a.name)} · ${a.mins} min</h2>${a.materials.length ? `<p class="small mute">🧺 ${esc(a.materials.join(', '))}</p>` : ''}<ol>${li(a.steps)}</ol>${a.say ? `<p class="ai-say">💬 ${esc(a.say)}</p>` : ''}</section>`).join('')}
+  <section><h2>${sw ? 'Kuangalia uelewa' : 'Check for understanding'}</h2><p>${esc(p.check.task)}</p>
+    <div class="g-scroll"><table class="g-rubric ai-rubric"><tbody>${[['EE', 'Exceeding'], ['ME', 'Meeting'], ['AE', 'Approaching'], ['BE', 'Below']].map(([k, t]) => `<tr><th><span class="lg">${t}</span><span class="sm">${k}</span></th><td>${esc(p.check[k])}</td></tr>`).join('')}</tbody></table></div></section>
+  <section><h2>${sw ? 'Vidokezo vya kumwambia Mama' : 'Tips to say to Mama'}</h2><ol>${li(p.tips)}</ol>${listenBtn(p.tips.join('. '), L, sw ? '🔊 Sikiliza' : '🔊 Listen')}</section>
+  <div class="row no-print">
+    <button class="btn alt" data-ai="simpler">🪶 Make simpler</button><button class="btn alt" data-ai="another">🔄 Another idea</button><button class="btn alt" type="button" data-print>🖨️ Print</button>
+    <span class="ai-vote">Was this plan useful? <button class="listen" data-vote="1" aria-pressed="${rec.vote === 1}">👍</button><button class="listen" data-vote="-1" aria-pressed="${rec.vote === -1}">👎</button></span>
+  </div>
+  <footer class="g-foot small">Written by an AI (Claude, from Anthropic) from your choices. Read it before you use it and change anything that does not fit your children. Check it against your CBE designs and your Six Bricks training.</footer>
+  </article>`;
+}
+
+// Offline or the AI failed: the fixed guide template, shaped by the same choices.
+function aiFallback(v, why) {
+  const g = { ...guideData(), name: S.guide?.name || 'Your play plan', level: v.grade.startsWith('PP') ? 'little' : 'starter',
+    mins: [10, 20, 30, 40].find(m => m >= v.mins) || 40, focus: [v.focus === 'literacy' ? 'lit' : 'num'], weeks: 2 };
+  return `<div class="ai-off no-print">📶 <b>${why}</b> Here is a plan from the My Facilitator Guide instead. It works without internet. <a href="#/guide">Change it in My Guide →</a></div>${guideHTML(g)}`;
+}
+
+V.assistant.after = () => {
+  const f = $('#aiform'); if (!f) return;
+  const out = $('#aiOut'), st = aiState();
+  f.focus.onchange = () => { f.strand.innerHTML = AI.strands[f.focus.value].map(s => `<option>${esc(s)}</option>`).join(''); };
+  const read = () => { const d = new FormData(f); return { grade: d.get('grade'), focus: d.get('focus'), strand: d.get('strand'), mins: +d.get('mins'), materials: d.getAll('materials'), mama: d.get('mama'), lang: d.get('lang') }; };
+  let cur = null; // the plan on screen, for the follow-up buttons and the vote
+  const show = rec => { cur = rec; out.innerHTML = aiPlanHTML(rec); out.scrollIntoView({ behavior: 'smooth' }); };
+  async function go(v, follow) {
+    if (!v.materials.length) return toast('Pick at least one material.');
+    st.last = v; save();
+    if (!navigator.onLine) { out.innerHTML = aiFallback(v, 'No internet, so the AI cannot help right now.'); return; }
+    out.innerHTML = `<div class="card ai-wait">✨ ${follow ? 'Changing the plan' : 'Making your plan'}... this takes a few seconds.</div>`;
+    f.querySelector('[type=submit]').disabled = true;
+    try {
+      const r = await fetch(AI.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(40000),
+        body: JSON.stringify(follow ? { ...v, follow, previous: cur.plan } : v) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.plan) throw new Error(j.error || 'The AI did not answer.');
+      const rec = { at: new Date().toISOString(), in: v, follow: follow || null, plan: j.plan, vote: 0 };
+      st.plans = [rec, ...st.plans].slice(0, 5); save(); show(rec);
+    } catch (e) {
+      out.innerHTML = aiFallback(v, e.name === 'TimeoutError' || e instanceof TypeError ? 'The AI needs internet and could not be reached.' : esc(e.message));
+    } finally { f.querySelector('[type=submit]').disabled = false; }
+  }
+  f.onsubmit = e => { e.preventDefault(); go(read()); };
+  out.onclick = e => {
+    const b = e.target.closest('[data-ai],[data-vote]'); if (!b || !cur) return;
+    if (b.dataset.ai) return go(cur.in, b.dataset.ai);
+    cur.vote = cur.vote === +b.dataset.vote ? 0 : +b.dataset.vote; save(); // cur is the same object kept in st.plans
+    out.querySelectorAll('[data-vote]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.vote === cur.vote));
+    toast(cur.vote ? 'Thank you! Saved on this phone.' : 'Vote removed');
+  };
+  document.querySelectorAll('[data-aipast]').forEach(b => b.onclick = () => show(st.plans[+b.dataset.aipast]));
+};
 
 function guideHTML(g) {
   // Activities that suit the children's level and the chosen focus, cycled across the plan.
@@ -767,7 +873,7 @@ const RUN = [
 V.training = () => `<h1>Training for Facilitators</h1>
   <p class="mute" style="max-width:720px">Six sessions, one for each brick colour, over three days. Each session ends with practice, a reflection and a short quiz that earns a badge.</p>
   <div class="grid g3">${RUN.map(([d, rows]) => `<div class="card run"><h3>${d}</h3>${rows.map(([t, x]) => `<div class="run-row"><b>${t}</b><span>${x}</span></div>`).join('')}</div>`).join('')}</div>
-  <div class="row" style="margin:14px 0"><a class="btn" href="#/cards">🖨️ Printable activity cards</a><a class="btn alt" href="#/guide">📝 Make my facilitator guide</a></div>
+  <div class="row" style="margin:14px 0"><a class="btn" href="#/cards">🖨️ Printable activity cards</a><a class="btn alt" href="#/guide">📝 Make my facilitator guide</a><a class="btn alt" href="#/assistant">✨ Plan with AI</a></div>
   <div class="sec"><h2>The six sessions</h2></div>
   <div class="grid g3">${MODULES.map(m => `<a class="card mod" href="#/module/${m.id}" style="--mc:${BRICK[m.c].hex}"><div class="row" style="justify-content:space-between">${pill(BRICK[m.c].hex, 'Session ' + m.id + ' · ' + BRICK[m.c].name)}${S.badges.includes('mod' + m.id) ? '🎓' : ''}</div><h3 style="margin-top:10px">${m.t}</h3><p class="mute small" style="margin:0">${m.sub}</p></a>`).join('')}</div>
 ` + `  <div class="sec"><h2>The Mama's Circle</h2><span class="pill">Monthly, under a tree</span></div>
@@ -838,7 +944,7 @@ function render() {
   if (window.VOICE_GUIDE) VOICE_GUIDE.page(r, arg); // speaks the page intro when the voice guide is on
   if (typeof syncInstall === 'function') syncInstall();
   animateImpact();
-  const navKey = { welcome: 'home', activity: 'activities', game: 'games', story: 'stories', module: 'training', cards: 'training', bricks: 'home' }[r] || r;
+  const navKey = { welcome: 'home', activity: 'activities', game: 'games', story: 'stories', module: 'training', cards: 'training', assistant: 'training', bricks: 'home' }[r] || r;
   document.querySelectorAll('#nav a').forEach(a => { const on = a.dataset.r === navKey; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
 }
 window.addEventListener('hashchange', () => { render(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); });

@@ -14,6 +14,7 @@ const VG_INTRO = {
   labs: 'These are the science labs. Tap a lab to hear it. Tap again to open it.',
   progress: 'These are your stars, beads and badges. Well done for playing.',
   guide: 'This is the facilitator guide. Fill in your details to get a plan for your group.',
+  assistant: 'This is Plan with AI, for facilitators. Pick your choices, then tap Make a plan. It needs internet.',
   cards: 'These are activity cards to print. Tap Print to print them all.',
   bricks: 'These are the six bricks. Tap a brick to hear its colour.',
   notfound: 'This page is not here. Tap Go home.',

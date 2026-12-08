@@ -27,7 +27,7 @@ import java.util.Locale;
 /**
  * Enkaji Play as an Android app. The whole website ships inside the APK (assets/www),
  * served from a private https origin so storage, IndexedDB and the microphone work.
- * Nothing is loaded from the internet. Android TextToSpeech stands in for the Web Speech API,
+ * Nothing is loaded from the internet, except Plan with AI, which calls the live site's API. Android TextToSpeech stands in for the Web Speech API,
  * which Android WebView does not have.
  */
 public class MainActivity extends Activity {

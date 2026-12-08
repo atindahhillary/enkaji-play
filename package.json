@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Enkaji Play. Static site; the only dependency is for the Plan with AI function in api/.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0"
+  }
+}
