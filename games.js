@@ -40,6 +40,7 @@ function flyTo(node, target, { dur = 520, lift = 90, endScale = .7 } = {}) {
 
 // Talk in sequence: [{maa:'look'}, {en:'...'}, {sw:'...'}]. Maa plays Mama's recording if one exists.
 async function talk(parts) {
+  if (talk.lead) { parts = [{ en: talk.lead }, ...parts]; talk.lead = null; } // a level or mode just chosen (voice guide)
   const id = talk.id = (talk.id || 0) + 1;
   stopSpeech(); // a new line always replaces the old one: never two voices at once
   let saidMaa = false;

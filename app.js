@@ -411,15 +411,17 @@ V.game = id => {
   <div class="card gamebox" id="game"></div>`;
 };
 V.game.tier = {};
+// With the voice guide on, the game host first says the level or mode just tapped ("Intermediate"), so it is never talked over.
+const leadSay = b => { if (window.VOICE_GUIDE && VOICE_GUIDE.on()) talk.lead = VOICE_GUIDE.labelOf(b); };
 V.game.mode = 'phone'; // phone: the screen game; real: the same game with real beans, cups and stones (unplugged.js)
 V.game.after = id => {
-  document.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { V.game.tier[id] = +b.dataset.tier; render(); });
+  document.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => { V.game.tier[id] = +b.dataset.tier; leadSay(b); render(); });
   const tier = V.game.tier[id];
   const prog = () => { const n = Math.min(LEVEL_GOAL, (S.tw || {})[id + tier] || 0), L = LEVELS[tier - 1], got = ((S.tiers || {})[id] || 0) >= tier;
     $('#lvlProg').innerHTML = got ? `<span class="lvl-bead got" style="--bc:${L.bead}"></span> <b>${L.t} complete!</b> You earned the ${L.beadName} bead.`
       : `<span class="lvl-bead" style="--bc:${L.bead}"></span> Win <b>${LEVEL_GOAL - n}</b> more to earn the <b>${L.beadName} bead</b> ${'●'.repeat(n)}${'○'.repeat(LEVEL_GOAL - n)}`; };
   prog();
-  document.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { V.game.mode = b.dataset.gmode; V.game.scrollNext = true; render(); });
+  document.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { V.game.mode = b.dataset.gmode; V.game.scrollNext = true; leadSay(b); render(); });
   const mount = V.game.mode === 'real' && typeof UNPLUGGED_MOUNT !== 'undefined' && UNPLUGGED_MOUNT[id] ? UNPLUGGED_MOUNT[id] : GAME_MOUNT[id];
   if (V.game.scrollNext) { V.game.scrollNext = false; $('#game').scrollIntoView({ block: 'start' }); } // after a mode or level change
   mount($('#game'), { star, badge, bump, speak, tier, played: () => { playedGame(id); levelWin(id, tier); prog(); } });

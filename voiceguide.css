@@ -1,12 +1,12 @@
 /* Voice guide: the toggle, the "tap again" ring and the small Listen buttons it adds. */
-/* Phones: a round button just above the bottom nav; the words stay for screen readers. */
-.vg-toggle { position: fixed; right: 10px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 3px solid var(--red, #c62828); background: #fff; color: var(--ink, #2b1d16); font: 800 .72rem/1.1 Inter, system-ui, sans-serif; box-shadow: 0 6px 16px rgba(43,29,22,.25); cursor: pointer; }
+/* Phones: next to the sound button at the top, so it never sits over a game or a lab. */
+.vg-toggle { position: absolute; top: 20px; right: 68px; z-index: 30; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 3px solid var(--red, #c62828); background: #fff; color: var(--ink, #2b1d16); font: 800 .72rem/1.1 Inter, system-ui, sans-serif; box-shadow: 0 6px 16px rgba(43,29,22,.25); cursor: pointer; }
 .vg-toggle[aria-pressed="true"] { background: var(--red, #c62828); color: #fff; border-color: #fff; }
 .vg-toggle .vg-ic { font-size: 1.4rem; }
 .vg-toggle .vg-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Wider screens: it sits in the red side bar under the nav, so it never covers a game or a page. */
 @media (min-width: 761px) {
-  .vg-toggle { left: 8px; right: auto; bottom: 96px; width: 92px; height: auto; min-height: 64px; padding: 8px 4px; border-radius: 16px; border: 2px solid #fff; background: #8e1414; color: #fff; box-shadow: none; }
+  .vg-toggle { position: fixed; top: auto; left: 8px; right: auto; bottom: 96px; width: 92px; height: auto; min-height: 64px; padding: 8px 4px; border-radius: 16px; border: 2px solid #fff; background: #8e1414; color: #fff; box-shadow: none; }
   .vg-toggle[aria-pressed="true"] { background: #fff; color: var(--red, #c62828); }
   .vg-toggle .vg-t { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
 }
