@@ -13,6 +13,14 @@ const S = [], C = []; // Sanau parts, child parts
 const part = (arr, title, intro) => { const p = { title, intro, lines: [] }; arr.push(p); return p; };
 const seen = new Set();
 const norm = t => W(t).join(' '), seenText = new Set(); // one clip per text and voice
+// Lines Sanau already recorded (rounds 1 and 2) are never asked for again, whatever key a new feature gives them.
+{ const ctx = {}; require('vm').runInNewContext(fs.readFileSync(path.join(site, 'voicelines.js'), 'utf8') + ';this.V=VOICE_SCRIPT;this.V2=VOICE_SCRIPT2;this.K2=VOICE_KEY2', ctx);
+  ctx.V.forEach(pp => pp.lines.forEach(([k, t]) => { if (have.has(k)) seenText.add('s:' + norm(t)); }));
+  ctx.V2.forEach(pp => pp.lines.forEach(t => { if (have.has(ctx.K2(t))) seenText.add('s:' + norm(t)); })); }
+// Kiswahili words and syllables (the Silabi game and a few game lines). A line made only of these is Kiswahili.
+const SW = new Set(('ma ba ji ju a mo to shu ka ngo mbu zi fa li hi ndi sha nga ki ko mbe pi lo ne ru se wa bo mama baba maji jua moto shuka ngoma mbuzi tofali mahindi shanga kikombe '
+  + 'hesabu tena sikiliza jenga neno vijiti na hiyo ni tafadhali tafuta moja mbili tatu nne tano sita saba nane tisa kumi ishirini thelathini arobaini hamsini sitini sabini themanini tisini').split(' '));
+const isSw = t => W(t).length > 0 && W(t).every(w => SW.has(w)) && !/^(mama|baba)$/i.test(t.trim());
 const add = (p, key, text, lang, where, note) => {
   const tk = (key.startsWith('c_') ? 'c:' : 's:') + (lang === 'maa' ? 'maa:' : '') + norm(text);
   if (have.has(key) || seen.has(key) || seenText.has(tk)) return;
@@ -89,7 +97,7 @@ p = part(S, "Game lines for Mama, Koko and Ruth", 'These are the games where Mam
   ['sticks for the fire.', "Mama's Firewood"], ['Use bundles of ten and single sticks.', "Mama's Firewood"], ['tens and', "Mama's Firewood"], ['ones make', "Mama's Firewood"], ['ones.', "Mama's Firewood"], ['is', "Mama's Firewood, Market"],
   ['Not enough yet.', "Mama's Firewood"], ['Too many sticks!', "Mama's Firewood"],
   ['Karibu!', "Ruth's Market"], ['shillings.', "Ruth's Market"],
-].forEach(([t, g]) => add(p, X(t), t, /^[a-z]/.test(t) || t.split(' ').length < 3 && !/[!?]$/.test(t) ? 'en' : 'en+maa', g));
+].forEach(([t, g]) => add(p, X(t), t, /^[a-z]/.test(t) || !/[.!?]$/.test(t) ? 'en' : 'en+maa', g)); // a piece with no full stop is joined to others: English only
 
 p = part(S, 'Market things (English)', 'Ruth sells these. One word or two at a time.');
 ['sweet, pipi', 'onion', 'tomato', 'mandazi', 'banana', 'salt', 'egg', 'tea leaves', 'roast maize', 'cup of milk', 'cup of sugar'].forEach(t => add(p, X(t), t, 'en', "Ruth's Market"));
@@ -145,7 +153,7 @@ inv.bricks.forEach(b => add(p, 'c_colour_' + b.k, { r: 'Olonyokie', o: 'Oloyara'
 
 // ================= the new team work and every page (from tools/voice-crawl.js) =================
 const T = crawl.team || {};
-const mlang = t => W(t).length <= 2 && !/[.!?]$/.test(t) ? 'en' : 'en+maa'; // short joining pieces are English only
+const mlang = t => isSw(t) ? 'sw' : !/[.!?]$/.test(t) ? 'en' : 'en+maa'; // joining pieces (no full stop) are English only
 const teamPart = (arr, title, intro, list, who) => {
   const p = part(arr, title, intro);
   (list || []).filter(l => (l.who || 'sanau') === who && /[a-z]/i.test(l.text)).forEach(l => add(p, K(l.text, who === 'child' ? 'c_' : ''), l.text, mlang(l.text), l.where || title));
@@ -172,6 +180,26 @@ crawl.lines.filter(l => l.kind === 'listen button' && fresh(l)).forEach(l => add
 // Facilitator-only pages stay English.
 S.forEach(pp => pp.lines.forEach(l => { if (/^(training|module|guide|cards)/i.test(l.where) && l.lang === 'en+maa') l.lang = 'en'; }));
 
+// ================= recording sessions =================
+// Sanau records the most-heard lines first (the order in the strategy). Activities are long, so they fill two sessions.
+// Line numbers follow this order, so the full script, the simple reading script and the clip cutter all agree.
+const SESSIONS = [
+  [1, 'Game lines', ['Game lines for Mama, Koko and Ruth', 'Games with real things (Mama, Koko and Ruth)', 'Numbers in English', 'Market things (English)', 'Colours in English (cows and cloth)', 'The six brick colours in English']],
+  [2, 'Buttons, pages and names', ['Voice guide: what each page says', 'Buttons, menus and cards', 'Home and Mama pages', 'Names of activities, labs and stories', 'Other Listen buttons']],
+  [3, 'Activities, first half', ['Activities for Mama and child#1']],
+  [4, 'Activities, second half', ['Activities for Mama and child#2']],
+  [5, 'Labs, Kiswahili, Maa numbers and training', ['Hands-on Labs', 'Labs with local materials', 'Lab results (short pieces, English only)', 'Kiswahili word building (Silabi game only)', 'Maa numbers 11 to 100 (only if Sanau is happy to)', 'Facilitator training (English only)']],
+];
+{ const act = S.find(pp => pp.title === 'Activities for Mama and child'), half = Math.ceil(act.lines.length / 2);
+  // split between two activities, never inside one
+  let cut = half; while (cut < act.lines.length && act.lines[cut].key.split('_').slice(0, 3).join('_') === act.lines[cut - 1].key.split('_').slice(0, 3).join('_')) cut++;
+  S.splice(S.indexOf(act), 1, { ...act, title: act.title + '#1', lines: act.lines.slice(0, cut) }, { ...act, title: act.title + '#2', lines: act.lines.slice(cut) }); }
+const ordered = SESSIONS.flatMap(([n, name, titles]) => titles.map((t, i) => { const pp = S.find(x => x.title === t); if (!pp) throw new Error('no part ' + t); pp.session = i ? null : `Session ${n}: ${name}`; pp.title = pp.title.replace(/#\d$/, ''); return pp; }));
+if (ordered.length !== S.length) throw new Error('a part is missing from SESSIONS: ' + S.filter(x => !ordered.includes(x)).map(x => x.title));
+S.splice(0, S.length, ...ordered);
+C.forEach((pp, i) => { pp.session = i ? null : 'One session (with breaks)'; });
+for (const arr of [S, C]) { let n = 0; arr.forEach(pp => pp.lines.forEach(l => { l.no = ++n; })); }
+
 // ================= output =================
 const words = t => t.split(/\s+/).length;
 const stats = parts => { let n = 0, clips = 0, w = 0; parts.forEach(p => p.lines.forEach(l => { n++; clips += l.lang === 'en+maa' ? 2 : 1; w += words(l.text) * (l.lang === 'en+maa' ? 2 : 1); })); return { n, clips, w, min: Math.round(w / 110) }; };
@@ -188,15 +216,41 @@ function html(title, who, parts, howto) {
   .tag{display:inline-block;font-size:9pt;font-weight:700;padding:1px 7px;border-radius:9px;background:#E3F2FD;color:#0D47A1;margin-right:6px}
   .tag.maa{background:#FFEBEE;color:#B71C1C}.tag.sw{background:#E8F5E9;color:#1B5E20}.note{font-size:10pt;color:#6B5200;margin-top:3px}
   .w{border-bottom:1px dotted #999;height:20px;margin-top:6px;font-size:9pt;color:#999}ol li{margin:3px 0}
+  h2.sess{break-before:page;background:#B71C1C;color:#fff;border:0;border-radius:8px;padding:8px 12px}
   </style></head><body>
   <h1>${title}</h1><p class="sub">Enkaji Play · voice of ${who} · ${st.n} lines, about ${st.clips} clips, roughly ${st.min} minutes of speaking</p>
   ${howto}
-  ${parts.filter(p => p.lines.length).map(p => `<h2>${esc(p.title)}</h2>${p.intro ? `<p>${esc(p.intro)}</p>` : ''}${p.lines.map(l => { n++; l.no = n; return `<div class="ln"><div class="no">${n}</div><div>
+  ${parts.filter(p => p.lines.length).map(p => `${p.session ? `<h2 class="sess">${esc(p.session)}</h2>` : ''}<h2>${esc(p.title)}</h2>${p.intro ? `<p>${esc(p.intro)}</p>` : ''}${p.lines.map(l => { return `<div class="ln"><div class="no">${l.no}</div><div>
     <span class="tag ${l.lang === 'maa' ? 'maa' : l.lang === 'sw' ? 'sw' : ''}">${LANG[l.lang]}</span><div class="say">${esc(l.text)}</div>
     ${l.note ? `<div class="note">${esc(l.note)}</div>` : ''}${l.lang === 'en+maa' ? '<div class="w">Maa (write it if you can)</div>' : ''}
     <div class="meta">${esc(l.where)} · file: ${l.key}</div></div></div>`; }).join('')}`).join('')}
   </body></html>`;
 }
+// The simple reading script: only what the reader needs, big and clear. Same line numbers as the full script.
+function simple(title, parts, rules, cue) {
+  const sessMin = []; let cur = null;
+  parts.forEach(p => { if (p.session) sessMin.push(cur = { p, w: 0 }); p.lines.forEach(l => { cur.w += words(l.text) * (l.lang === 'en+maa' ? 2 : 1); }); });
+  const mins = new Map(sessMin.map(s => [s.p, Math.max(2, Math.round(s.w / 110))]));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>
+  @page{size:A4;margin:14mm 14mm 16mm}body{font-family:Inter,'Segoe UI',Arial,sans-serif;color:#1d1d1d;font-size:13pt;line-height:1.4;margin:0}
+  h1{font-size:26pt;margin:0;color:#B71C1C}.rules{display:flex;gap:10px;margin:12px 0 6px}.rules div{flex:1;background:#FFF3E0;border-radius:12px;padding:10px 12px;font-weight:700;font-size:13pt;text-align:center}
+  .rules b{display:block;font-size:22pt;color:#B71C1C}.tip{color:#444;margin:6px 0 0;font-size:12pt}
+  .sess{break-before:page;background:#B71C1C;color:#fff;border-radius:10px;padding:10px 14px;margin:0 0 6px;font-size:18pt;font-weight:800}.sess.first{break-before:auto;margin-top:18px}.sess span{float:right;font-weight:600;font-size:13pt;padding-top:4px}
+  h2{font-size:15pt;color:#0D47A1;margin:16px 0 4px;break-after:avoid}
+  .l{display:grid;grid-template-columns:22px 52px 1fr;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid #e3e3e3;break-inside:avoid}
+  .bx{width:16px;height:16px;border:2px solid #888;border-radius:4px;align-self:center}.n{font-weight:800;font-size:17pt;color:#B71C1C;text-align:right}
+  .t{font-size:17pt;font-weight:600}.c{display:block;font-size:11pt;font-weight:700;color:#0D47A1;margin-top:2px}.c.maa{color:#B71C1C}.c.en{color:#666}.note{display:block;font-size:11pt;color:#6B5200;font-weight:600}.in{margin:0 0 4px;color:#444;font-size:11.5pt}
+  </style></head><body><h1>${title}</h1>${rules}
+  ${parts.filter(p => p.lines.length).map(p => `${p.session ? `<div class="sess${p === parts.find(x => x.session) ? ' first' : ''}">${esc(p.session)}<span>about ${mins.get(p)} min</span></div>` : ''}<h2>${esc(p.title)}</h2>${p.intro ? `<p class="in">${esc(p.intro)}</p>` : ''}
+  ${p.lines.map(l => `<div class="l"><div class="bx"></div><div class="n">${l.no}</div><div><span class="t">${esc(l.text)}</span>${cue(l)}${l.note && !/^(New wording|Wording changed)/.test(l.note) ? `<span class="note">${esc(l.note)}</span>` : ''}</div></div>`).join('')}`).join('')}
+  </body></html>`;
+}
+const cueS = l => ({ 'en+maa': '<span class="c">➜ then say it in Maa</span>', en: '<span class="c en">English only</span>', maa: '<span class="c maa">Maa only</span>', sw: '<span class="c">Kiswahili</span>' })[l.lang];
+const cueC = l => ({ 'en+maa': '<span class="c">Sanau says it, the child copies. Then the same in Maa.</span>', en: '<span class="c en">Sanau says it, the child copies</span>', maa: '<span class="c maa">Maa: Sanau says it, the child copies</span>', sw: '<span class="c">Kiswahili</span>' })[l.lang];
+const rulesS = `<div class="rules"><div><b>1</b>Say the number</div><div><b>2</b>Say it in English</div><div><b>3</b>Say it in Maa</div></div>
+<p class="tip">Slowly and warmly, like talking to a mother with her child. A mistake? Say the number again and read the whole line again. Tick the box when a line is done. One session at a time, with water and breaks.</p>`;
+const rulesC = `<div class="rules"><div><b>1</b>Sanau says the number</div><div><b>2</b>Sanau says the line</div><div><b>3</b>The child copies it</div></div>
+<p class="tip">A parent stays in the room and has signed the consent form. 10 to 15 minutes, then play, then a little more. Happy and natural is best. Keep the child's best try and tick the box.</p>`;
 const howS = `<div class="box"><b>Ashe oleng, Sanau!</b> Your words, numbers, colours, game praise and all four stories are already in the app. This script covers everything else, so the phone's computer voice can be switched off for good.</div>
 <h2>How to record</h2><ol>
 <li>A quiet room with soft things around (a shuka on the wall, a mattress). No radio, no cows close by. The phone about one hand away from the mouth.</li>
@@ -216,6 +270,8 @@ const howC = `<div class="box"><b>For the adult helping the child.</b> The child
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'sanau.html'), html('Sanau: recording script, round 3', 'Sanau (Yeyo, Koko, Ruth and narrator)', S, howS));
 fs.writeFileSync(path.join(out, 'child.html'), html("Naserian: child's recording script", 'a child (Naserian)', C, howC));
+fs.writeFileSync(path.join(out, 'sanau-read.html'), simple('Sanau: reading script', S, rulesS, cueS));
+fs.writeFileSync(path.join(out, 'child-read.html'), simple('Naserian: reading script', C, rulesC, cueC));
 const man = { sanau: S.flatMap(p => p.lines.map(l => ({ no: l.no, key: l.key, lang: l.lang, text: l.text, where: l.where }))), child: C.flatMap(p => p.lines.map(l => ({ no: l.no, key: l.key, lang: l.lang, text: l.text, where: l.where }))) };
 fs.writeFileSync(path.join(out, 'voice-manifest.json'), JSON.stringify(man, null, 1));
 // voice/lines.json is what the app will look up once clips arrive: text -> key per voice; the Maa clip is <key>_maa.
@@ -231,7 +287,7 @@ const mins = ss.min + cs.min, oldKB = fs.readdirSync(path.join(site, 'voice')).f
 const fill = { DATE: new Date().toISOString().slice(0, 10), ROUTES: crawl.routes || 'all', S_N: ss.n, S_CLIPS: ss.clips, S_MIN: ss.min, S_SESS: Math.ceil(ss.min / 20), C_N: cs.n, C_CLIPS: cs.clips, C_MIN: Math.max(1, cs.min), MB: Math.round(oldKB / 1024 + mins * 0.36 * 1.3) }; // 48 kbps = 0.36 MB a minute, +30% pauses
 fs.writeFileSync(path.join(out, 'strategy.html'), fs.readFileSync(path.join(__dirname, 'voice-strategy.html'), 'utf8').replace(/\{\{(\w+)\}\}/g, (m, k) => fill[k] ?? m));
 const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(f => fs.existsSync(f));
-if (edge) for (const [f, pdf] of [['strategy', 'Enkaji-Play-voice-strategy'], ['sanau', 'Sanau-recording-script-round3'], ['child', 'Child-Naserian-recording-script']]) {
+if (edge) for (const [f, pdf] of [['strategy', 'Enkaji-Play-voice-strategy'], ['sanau', 'Sanau-recording-script-round3'], ['child', 'Child-Naserian-recording-script'], ['sanau-read', 'Sanau-reading-script'], ['child-read', 'Child-Naserian-reading-script']]) {
   require('child_process').execFileSync(edge, ['--headless', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${path.resolve(out, pdf + '.pdf')}`, 'file:///' + path.resolve(out, f + '.html').replace(/\\/g, '/')], { stdio: 'ignore' });
   console.log('printed', pdf + '.pdf');
 }
