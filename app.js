@@ -184,7 +184,7 @@ const V = {};
 // Served by this site (the Android build copies each new APK here), so it downloads straight from enkaji-play.vercel.app.
 const APK_URL = 'enkaji-play.apk';
 // QR code for the same link (assets/apk-qr.svg): a laptop or a friend's phone shows it, another phone scans it. Hidden inside the app.
-const apkQR = () => `<figure class="apk-qr" data-apk><img src="assets/apk-qr.svg" width="132" height="132" alt="QR code: scan it to download the Enkaji Play Android app"><figcaption>📷 Scan to get the Android app</figcaption></figure>`;
+const apkQR = () => `<figure class="apk-qr" data-apk><img src="assets/apk-qr.svg" width="132" height="132" alt="QR code: scan it to get Enkaji Play on an Android phone or iPhone"><figcaption>📷 Scan to get the app (Android or iPhone)</figcaption></figure>`;
 const HOOK_EN = 'Supa! Takwenya! Every enkaji is a classroom. Six bricks, five minutes a day, and the best teacher a child will ever have: Mama. Games, stories and activities in Maa and English. No reading needed.';
 const HOOK_SW = 'Habari! Kila nyumba ni darasa. Matofali sita, dakika tano kwa siku, na mwalimu bora wa mtoto: Mama. Michezo, hadithi na shughuli kwa Kimaasai, Kiswahili na Kiingereza. Huhitaji kusoma.';
 V.welcome = () => {
@@ -863,6 +863,8 @@ function syncInstall() {
   $('#installTop').hidden = !show;
   document.querySelectorAll('[data-install]').forEach(b => b.hidden = !show);
   if (window.EnkajiApp) document.querySelectorAll('[data-apk]').forEach(b => b.hidden = true);
+  // iPhones cannot open an APK: hide the APK buttons there; the Install buttons show the Add to Home Screen steps.
+  else if (isIOS) document.querySelectorAll('a[data-apk], .home-apk').forEach(b => b.hidden = true);
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; syncInstall(); });
 window.addEventListener('appinstalled', () => { installEvt = null; toast('🎉 Enkaji Play is on your phone!'); syncInstall(); });

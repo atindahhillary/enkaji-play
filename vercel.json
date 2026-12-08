@@ -17,5 +17,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/get",
+      "destination": "/get.html"
+    }
   ]
 }
