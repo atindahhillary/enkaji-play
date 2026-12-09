@@ -1,15 +1,15 @@
 // Hands-on Labs in 3D: each lab is a small live Maasai Mara world built from the same 3D cast as the
 // stories and games. The physics and the results table are the same as the 2D labs (labs.js), so the
 // learning output is identical. Loaded only on lab pages; phones without WebGL fall back to 2D.
-import { THREE, person, rest, wave, dance, point, hold, cow, hut, acacia, boma, brick, BRICK_COLS, ball, matte, gloss, stone } from './cast3d.js';
+import { THREE, SG, LITE, person, rest, wave, dance, point, hold, cow, hut, acacia, boma, brick, BRICK_COLS, ball, matte, gloss, stone } from './cast3d.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
-const box = (w, h, d, mat, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
-const cyl = (r1, r2, h, mat, x, y, z, seg = 24) => mesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat, x, y, z);
+const box = (w, h, d, mat, x, y, z) => mesh(SG(THREE.BoxGeometry, w, h, d), mat, x, y, z);
+const cyl = (r1, r2, h, mat, x, y, z, seg = 24) => mesh(SG(THREE.CylinderGeometry, r1, r2, h, seg), mat, x, y, z);
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 // A thin rope between two points (a stretched cylinder).
-function ropeSeg(mat) { const m = mesh(new THREE.CylinderGeometry(.025, .025, 1, 8), mat); m.castShadow = false; m.set = (a, b) => { const d = b.clone().sub(a), len = Math.max(.001, d.length()); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); }; return m; }
+function ropeSeg(mat) { const m = mesh(SG(THREE.CylinderGeometry, .025, .025, 1, 8), mat); m.castShadow = false; m.set = (a, b) => { const d = b.clone().sub(a), len = Math.max(.001, d.length()); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); }; return m; }
 // Flat number / word labels that always face the camera.
 function label(text, { size = 64, color = '#2a1a12', bg = 'rgba(255,255,255,.9)', scale = .5 } = {}) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = `900 ${size}px Inter, system-ui, sans-serif`;
@@ -24,9 +24,10 @@ function label(text, { size = 64, color = '#2a1a12', bg = 'rgba(255,255,255,.9)'
 function stage(el, { cam = [0, 3, 8], look = [0, .8, 0], spin = .7 } = {}) {
   const canvas = document.createElement('canvas'); canvas.className = 'lab3d-canvas'; el.appendChild(canvas);
   const low = (navigator.hardwareConcurrency || 4) <= 4 || Math.min(screen.width, screen.height) < 500;
+  LITE.on = low;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : 1.5)); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // soft shadows cost a lot on small phones
   const scene = new THREE.Scene();
   const skyC = document.createElement('canvas'); skyC.width = 2; skyC.height = 128; const sg = skyC.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, '#2fa8f5'); gr.addColorStop(.62, '#bfe8ff'); gr.addColorStop(1, '#e6f6ff'); sg.fillStyle = gr; sg.fillRect(0, 0, 2, 128);
@@ -34,7 +35,7 @@ function stage(el, { cam = [0, 3, 8], look = [0, .8, 0], spin = .7 } = {}) {
   const hemi = new THREE.HemisphereLight('#ffffff', '#b9c98a', 1.5); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff6ea', 1.9); sun.position.set(5, 9, 6); sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, far: 40 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; scene.add(sun);
-  const ground = mesh(new THREE.PlaneGeometry(120, 120), matte('#86cc52', 1)); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; scene.add(ground);
+  const ground = mesh(SG(THREE.PlaneGeometry, 120, 120), matte('#86cc52', 1)); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; scene.add(ground);
   for (const [x, z, s] of [[-18, -26, 7], [-4, -30, 9], [12, -27, 7.5], [26, -32, 9]]) { const h = ball(1, matte(x % 2 ? '#5fb43c' : '#8fd05a', 1), x, 0, z, s * 1.6, s * .55, s); h.castShadow = false; scene.add(h); }
   for (const [x, z, s] of [[-9, -9, 1.4], [10, -11, 1.6], [-14, -16, 1.2]]) { const t = acacia(); t.position.set(x, 0, z); t.scale.setScalar(s); scene.add(t); }
   { const h = hut(); h.position.set(7, 0, -13); h.scale.setScalar(1.3); scene.add(h); }
@@ -60,10 +61,15 @@ function stage(el, { cam = [0, 3, 8], look = [0, .8, 0], spin = .7 } = {}) {
     // A character cheers: the win dance for a couple of seconds.
     cheer(rig) { const r0 = rig.root.rotation.y; return S.tween(2600, k => dance(rig, k * 2.6 * 1.6, 8)).then(() => { rest(rig); rig.root.rotation.y = r0; }); },
   };
-  const fit = () => { const w = el.clientWidth || 640, h = Math.round(w * 9 / 16); renderer.setSize(w, h, false); canvas.style.width = '100%'; canvas.style.height = 'auto'; camera.aspect = w / h; camera.updateProjectionMatrix(); };
-  const ro = new ResizeObserver(fit); ro.observe(el); fit();
-  renderer.setAnimationLoop(now => {
+  // Sized from the ResizeObserver's own measurement: reading el.clientWidth here forced a full page layout (~1.5 s slow phone).
+  const fit = w => { w = Math.round(w) || 640; const h = Math.round(w * 9 / 16); renderer.setSize(w, h, false); canvas.style.width = '100%'; canvas.style.height = 'auto'; camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  const ro = new ResizeObserver(es => fit(es[0].contentRect.width)); ro.observe(el);
+  // Compile the shaders off the main thread (KHR_parallel_shader_compile) once the lab has built its scene,
+  // then start drawing. Before, the first frame compiled them all at once and froze the page for a second or more.
+  let odd = false;
+  const loop = now => {
     if (!el.isConnected) { alive = false; renderer.setAnimationLoop(null); ro.disconnect(); renderer.dispose(); renderer.forceContextLoss?.(); return; }
+    if (low && (odd = !odd)) return; // small phones draw at 30 fps: smoother taps, less heat and battery
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     for (const f of [...ticks]) f(now, dt);
     // Talking heads (talk-anim.js sets window.enkajiTalk): the voiced character's head stretches with the clip.
@@ -71,7 +77,8 @@ function stage(el, { cam = [0, 3, 8], look = [0, .8, 0], spin = .7 } = {}) {
     if (follow) target.lerp(follow, .08);
     yaw += (yawGoal - yaw) * .12; const o = off.clone().applyAxisAngle(V3(0, 1, 0), yaw + Math.sin(now / 4000) * .03);
     camera.position.copy(target).add(o); camera.lookAt(target); renderer.render(scene, camera);
-  });
+  };
+  Promise.resolve().then(() => renderer.compileAsync ? renderer.compileAsync(scene, camera) : null).catch(() => {}).then(() => { last = performance.now(); renderer.setAnimationLoop(loop); });
   return S;
 }
 // The control panel under the 3D view (same controls as the 2D lab).
@@ -83,7 +90,7 @@ function cast(S, who, x, z, ry = 0, s = 1) { const r = person(C[who]); rest(r); 
 function jerrycan(s = 1) {
   const g = new THREE.Group(), y = gloss('#f2c418');
   g.add(box(.42, .52, .26, y, 0, .26, 0)); g.add(cyl(.05, .05, .09, matte('#333', .5), .12, .56, 0));
-  const h = mesh(new THREE.TorusGeometry(.1, .025, 8, 20, Math.PI), y, -.06, .52, 0); g.add(h); g.scale.setScalar(s); return g;
+  const h = mesh(SG(THREE.TorusGeometry, .1, .025, 8, 20, Math.PI), y, -.06, .52, 0); g.add(h); g.scale.setScalar(s); return g;
 }
 
 // ---------- 1. Ramp to the Boma ----------
@@ -97,7 +104,7 @@ function ramp3d(el, api) {
   tg.fillStyle = '#ffd54f'; tg.fillRect(0, 0, 2048, 128); tg.fillStyle = '#2a1a12'; tg.font = '900 44px Inter, sans-serif'; tg.textAlign = 'center';
   for (let cm = 0; cm <= 500; cm += 10) { const x = cm / 500 * 2000 + 20; tg.fillRect(x - 2, 0, 4, cm % 50 ? 30 : 60); if (cm % 50 === 0) tg.fillText(cm, x, 110); }
   const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace;
-  const tape = mesh(new THREE.PlaneGeometry(10.24, .5), new THREE.MeshStandardMaterial({ map: tt, roughness: .8 }), 5.1, .035, .75); tape.rotation.x = -Math.PI / 2; S.scene.add(tape);
+  const tape = mesh(SG(THREE.PlaneGeometry, 10.24, .5), new THREE.MeshStandardMaterial({ map: tt, roughness: .8 }), 5.1, .035, .75); tape.rotation.x = -Math.PI / 2; S.scene.add(tape);
   // The boma gate at 300 cm: the goal.
   const gate = new THREE.Group(); gate.position.set(6, 0, 0); S.scene.add(gate);
   for (const z of [-.7, .7]) gate.add(cyl(.06, .07, 1.3, matte('#6d4c41'), 0, .65, z));
@@ -146,13 +153,13 @@ function pulley3d(el, api) {
   let set = 'one', litres = 10, busy = false;
   const stoneM = matte('#9e9e9e', .9), wood = matte('#6d4c41', .9), ropeM = matte('#c8a165', .9);
   const well = new THREE.Group(); S.scene.add(well);
-  well.add(mesh(new THREE.CylinderGeometry(1, 1.05, .8, 40, 1, true), stoneM, 0, .4, 0));
-  well.add(mesh(new THREE.CircleGeometry(.98, 40), matte('#1b1410', 1), 0, .3, 0)).rotation; well.children.at(-1).rotation.x = -Math.PI / 2;
+  well.add(mesh(SG(THREE.CylinderGeometry, 1, 1.05, .8, 40, 1, true), stoneM, 0, .4, 0));
+  well.add(mesh(SG(THREE.CircleGeometry, .98, 40), matte('#1b1410', 1), 0, .3, 0)).rotation; well.children.at(-1).rotation.x = -Math.PI / 2;
   for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; well.add(ball(.16, stoneM, Math.cos(a) * 1.02, .82, Math.sin(a) * 1.02, 1.2, .7, 1)); }
   for (const x of [-1.2, 1.2]) well.add(cyl(.08, .1, 3.3, wood, x, 1.65, 0));
   well.add(box(2.7, .14, .14, wood, 0, 3.25, 0));
-  const wheel = mesh(new THREE.TorusGeometry(.22, .05, 10, 28), wood, 0, 3.0, 0); S.scene.add(wheel);
-  const low = mesh(new THREE.TorusGeometry(.17, .05, 10, 24), matte('#a1887f', .9)); S.scene.add(low);
+  const wheel = mesh(SG(THREE.TorusGeometry, .22, .05, 10, 28), wood, 0, 3.0, 0); S.scene.add(wheel);
+  const low = mesh(SG(THREE.TorusGeometry, .17, .05, 10, 24), matte('#a1887f', .9)); S.scene.add(low);
   const can = jerrycan(); S.scene.add(can);
   const ropes = [ropeSeg(ropeM), ropeSeg(ropeM), ropeSeg(ropeM)]; ropes.forEach(r => S.scene.add(r));
   const naserian = cast(S, 'girl', 2.8, .3, -1.3, .8);
@@ -234,10 +241,10 @@ function bridge3d(el, api) {
   const S = stage(el, { cam: [0, 3.6, 8.6], look: [0, .6, 0] });
   let mat = 'sticks', des = 'beam', busy = false;
   const cap = () => Math.floor(BMAT[mat].s * BDES[des].f * 1.5), cost = () => BMAT[mat].cost * BDES[des].parts;
-  const water = mesh(new THREE.PlaneGeometry(6.4, 30), new THREE.MeshPhysicalMaterial({ color: '#4fb3e8', roughness: .1, clearcoat: 1 }), 0, .03, 0); water.rotation.x = -Math.PI / 2; water.receiveShadow = true; S.scene.add(water);
+  const water = mesh(SG(THREE.PlaneGeometry, 6.4, 30), new THREE.MeshPhysicalMaterial({ color: '#4fb3e8', roughness: .1, clearcoat: 1 }), 0, .03, 0); water.rotation.x = -Math.PI / 2; water.receiveShadow = true; S.scene.add(water);
   const bankM = matte('#a7834a', 1);
   for (const x of [-4.7, 4.7]) S.scene.add(box(3.2, .5, 30, bankM, x, .1, 0));
-  const ripple = Array.from({ length: 10 }, (_, i) => { const r = mesh(new THREE.TorusGeometry(.25, .02, 6, 20), matte('#ffffff', .4), -2.5 + (i % 5) * 1.2, .05, -6 + Math.floor(i / 5) * 9); r.rotation.x = -Math.PI / 2; r.castShadow = false; S.scene.add(r); return r; });
+  const ripple = Array.from({ length: 10 }, (_, i) => { const r = mesh(SG(THREE.TorusGeometry, .25, .02, 6, 20), matte('#ffffff', .4), -2.5 + (i % 5) * 1.2, .05, -6 + Math.floor(i / 5) * 9); r.rotation.x = -Math.PI / 2; r.castShadow = false; S.scene.add(r); return r; });
   S.tick(now => ripple.forEach((r, i) => { r.position.z = ((r.position.z + 6 + .01) % 15) - 6; r.scale.setScalar(1 + .15 * Math.sin(now / 400 + i)); }));
   const lemayian = cast(S, 'boy', -4.4, 1.5, .8, .75); const river = label('TALEK RIVER', { scale: .4 }); river.position.set(0, .3, 2.6); S.scene.add(river);
   const bridge = new THREE.Group(), L = new THREE.Group(), R = new THREE.Group(); bridge.add(L, R); S.scene.add(bridge);
@@ -290,15 +297,15 @@ function roof3d(el, api) {
   let roof = 'thatch', slope = 'gentle', busy = false;
   const wallM = matte('#b9814f', .95);
   // The enkaji is cut open at the front so you can see inside.
-  S.scene.add(mesh(new THREE.CylinderGeometry(1.5, 1.55, 1.5, 40, 1, true, Math.PI * .35, Math.PI * 1.3), new THREE.MeshStandardMaterial({ color: '#b9814f', roughness: .95, side: THREE.DoubleSide }), 0, .75, 0));
-  const floor = mesh(new THREE.CircleGeometry(1.5, 40), matte('#6d4c41', 1), 0, .02, 0); floor.rotation.x = -Math.PI / 2; S.scene.add(floor);
+  S.scene.add(mesh(SG(THREE.CylinderGeometry, 1.5, 1.55, 1.5, 40, 1, true, Math.PI * .35, Math.PI * 1.3), new THREE.MeshStandardMaterial({ color: '#b9814f', roughness: .95, side: THREE.DoubleSide }), 0, .75, 0));
+  const floor = mesh(SG(THREE.CircleGeometry, 1.5, 40), matte('#6d4c41', 1), 0, .02, 0); floor.rotation.x = -Math.PI / 2; S.scene.add(floor);
   const top = new THREE.Group(); top.position.y = 1.5; S.scene.add(top);
   const cupG = new THREE.Group(); cupG.position.set(.5, 0, .3); S.scene.add(cupG);
-  cupG.add(mesh(new THREE.CylinderGeometry(.2, .17, .45, 24, 1, true), new THREE.MeshPhysicalMaterial({ color: '#fff', transparent: true, opacity: .45, roughness: .1, side: THREE.DoubleSide }), 0, .23, 0));
+  cupG.add(mesh(SG(THREE.CylinderGeometry, .2, .17, .45, 24, 1, true), new THREE.MeshPhysicalMaterial({ color: '#fff', transparent: true, opacity: .45, roughness: .1, side: THREE.DoubleSide }), 0, .23, 0));
   const waterIn = cyl(.18, .165, 1, gloss('#4fc3f7'), 0, 0, 0); cupG.add(waterIn);
   const ml = label('0 ml', { scale: .32 }); ml.position.set(.5, .75, .3); S.scene.add(ml);
   const lemayian = cast(S, 'boy', -.5, .1, .4, .7);
-  const N = S.low ? 160 : 320, drops = new THREE.InstancedMesh(new THREE.CylinderGeometry(.01, .01, .25, 4), new THREE.MeshBasicMaterial({ color: '#cfe9ff', transparent: true, opacity: .8 }), N); drops.visible = false; S.scene.add(drops);
+  const N = S.low ? 160 : 320, drops = new THREE.InstancedMesh(SG(THREE.CylinderGeometry, .01, .01, .25, 4), new THREE.MeshBasicMaterial({ color: '#cfe9ff', transparent: true, opacity: .8 }), N); drops.visible = false; S.scene.add(drops);
   const pos = Array.from({ length: N }, () => V3((Math.random() - .5) * 10, Math.random() * 6, (Math.random() - .5) * 8)), o = new THREE.Object3D();
   const leakDrops = Array.from({ length: 4 }, () => { const d = ball(.04, gloss('#4fc3f7'), 0, -5, 0); S.scene.add(d); return d; });
   let raining = 0, leakRate = 0;
@@ -311,7 +318,7 @@ function roof3d(el, api) {
   const build = () => {
     top.clear(); const r = ROOF[roof], h = { flat: .12, gentle: .75, steep: 1.6 }[slope];
     const m = roof === 'plastic' ? new THREE.MeshPhysicalMaterial({ color: r.col, roughness: .25, clearcoat: .8 }) : matte(r.col, .95);
-    top.add(mesh(new THREE.ConeGeometry(1.95, h, 40), m, 0, h / 2, 0));
+    top.add(mesh(SG(THREE.ConeGeometry, 1.95, h, 40), m, 0, h / 2, 0));
     if (roof === 'thatch') for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, s = box(.03, .02, 1.9, matte('#a87d3a'), Math.cos(a) * .95, h / 2, Math.sin(a) * .95); s.lookAt(0, h, 0); top.add(s); }
     if (roof === 'leaves') for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, lf = ball(.5, matte('#5c9a33', .8), Math.cos(a) * 1.1, h * .35, Math.sin(a) * 1.1, 1.6, .08, .5); lf.rotation.y = -a; top.add(lf); }
     setMl(0);
@@ -393,4 +400,6 @@ function herder3d(el, api) {
 
 export const MOUNT3D = { ramp: ramp3d, pulley: pulley3d, seesaw: seesaw3d, bridge: bridge3d, roof: roof3d, herder: herder3d };
 // WebGL check, so phones without it go straight to the 2D labs.
-export const canRun3D = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+// A cheap check: making a throwaway WebGL context cost ~0.1 s; a phone that has the API but no working WebGL
+// makes the real renderer throw, and app.js then falls back to 2D.
+export const canRun3D = () => !!(window.WebGL2RenderingContext || window.WebGLRenderingContext);

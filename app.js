@@ -107,40 +107,16 @@ function confetti() {
 }
 
 // ---------- Voice: reads text aloud so mothers of any literacy level can follow ----------
-// How Maa words and names sound when an English voice reads them. Taken from the audio of
-// Ole Koin's "Learn Maasai: greetings" (he says Maasai short, "Supa" like "super", "Iko" like "eh-ko").
-// Spellings on screen stay correct; only the spoken text changes.
-const PRON = [
-  [/\bMaasai\b/g, 'Masai'], [/\bMaa\b/g, 'Mah'], [/\bSupa\b/g, 'Soopa'], [/\bEntasupai\b/g, 'Entasoopai'],
-  [/\bTakwenya\b/g, 'Ta-kwenya'], [/\bIko\b/g, 'Eh-ko'], [/\bIpa\b/g, 'Ee-pa'], [/\bSidai oleng\b/gi, 'Sidai oh-leng'],
-  [/\bNabo, are, uni\b/gi, 'Naabo, aareh, oonee'], [/\bAshe oleng\b/gi, 'Asheh oh-leng'], [/\bTadua\b/g, 'Tadoo-a'],
-  [/\bNaserian\b/g, 'Nasseri-an'], [/\bLemayian\b/g, 'Lemai-yan'], [/\bSekenani\b/g, 'Seh-keh-nani'], [/\bTalek\b/g, 'Tah-lek'],
-  [/\benkaji\b/gi, 'en-kahji'], [/\benkang\b/gi, 'en-kang'], [/\bshuka\b/gi, 'shooka'], [/\bboma\b/gi, 'bohma'], [/\bKerri\b/g, 'Kerry'],
-  [/\bisaen\b/gi, 'ee-saen'], [/\benkare\b/gi, 'en-kahreh'], [/\binkishu\b/gi, 'in-keeshoo'],
-];
+// Only real voices: Sanau's or the child's recording of this line, or a sentence joined from their recorded
+// pieces. A line nobody has recorded yet is not spoken (no computer voice); the text stays on screen and the
+// game waits about as long as it would take to say it.
 function speak(text, lang = 'en', onend) {
   if (!SND.on) { onend && onend(); return; }
-  if (playLine(text, onend, () => speak(text, lang, onend))) return; // Sanau's real voice, when this line is recorded
-  const pieces = !window.MAA_MODE && composeKeys(text); if (pieces) { playSeq(pieces, onend); return; } // or joined from her recorded pieces
-  if (lang === 'en') text = PRON.reduce((t, [re, say]) => t.replace(re, say), text);
-  stopSpeech(); // one voice at a time
-  const silent = () => { if (onend) setTimeout(onend, Math.min(4500, 900 + text.length * 45)); };
-  if (window.EnkajiApp) { // Android app: native TextToSpeech (Android WebView has no Web Speech API)
-    const id = 'u' + (++speak.n); speak.cb[id] = onend;
-    if (!EnkajiApp.speak(text, lang, id)) { delete speak.cb[id]; silent(); } else voiceEvt('start', 'tts', null);
-    return;
-  }
-  const v = window.speechSynthesis && VOICE.pick(lang);
-  if (!v) { silent(); return; } // no East African voice on this device: never fall back to a western one
-  const u = new SpeechSynthesisUtterance(text);
-  u.voice = v; u.lang = v.lang;
-  u.rate = .88; u.pitch = 1.05;
-  u.onstart = () => voiceEvt('start', 'tts', null);
-  u.onend = u.onerror = () => { voiceEvt('end', 'tts', null); onend && onend(); };
-  speechSynthesis.speak(u);
+  if (playLine(text, onend)) return;
+  const pieces = !window.MAA_MODE && composeKeys(text); if (pieces) { playSeq(pieces, onend); return; }
+  stopSpeech(); // a newer line still silences an older recording
+  if (onend) setTimeout(onend, Math.min(4500, 900 + String(text).length * 45));
 }
-speak.n = 0; speak.cb = {};
-window.__ttsDone = id => { voiceEvt('end', 'tts', null); const f = speak.cb[id]; delete speak.cb[id]; f && f(); };
 // Speak a Maa word: Mama's own recording if there is one, otherwise the Swahili voice.
 // Maa is only ever spoken by a real voice: Mama's own recording, else Sanau's. Never a computer voice.
 // hush(): a tap on any Listen button cancels whatever the game was saying, so the two never overlap.
@@ -149,7 +125,7 @@ function sayMaa(k) { hush(); REC.play('maa-' + k).then(a => a || playSanau(k)); 
 document.addEventListener('click', e => { const b = e.target.closest('[data-maa]'); if (b) sayMaa(b.dataset.maa); });
 const listenBtn = (text, lang = 'en', label = '🔊 Listen', who = '') => `<button class="listen" data-say="${esc(text)}" data-lang="${lang}"${who ? ` data-who="${who}"` : ''}>${label}</button>`;
 // Delegated instead of inline onclick= so the site runs under a CSP without 'unsafe-inline' scripts.
-document.addEventListener('click', e => { if (e.target.closest('[data-print]')) print(); else if (e.target.closest('[data-voiceset]')) EnkajiApp.openVoiceSettings(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-print]')) print(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { hush(); speak.who = b.dataset.who || 'sanau'; speak(b.dataset.say, b.dataset.lang); } });
 
 // ---------- Shared bits ----------
@@ -500,7 +476,7 @@ V.mothers = () => {
   <div class="card"><p>Every Maa word here is spoken by <b>Sanau</b>, a Maa speaker from the Mara. No computer voice ever speaks Maa. <b>Mama, you can also record each word in your own voice</b> and the games will play YOUR voice to the children. Recordings stay on this phone.</p>
     <p class="small mute">🎙️ Sanau's voice and spelling. In games and stories, tap <b>🗣️ Speak Maa</b> to hear Sanau say the whole line in Maa.</p>
     <div class="grid g3" data-words>${Object.entries(MAA).map(([k, m]) => `<div class="word-row"><div><b>${m.w}</b> 🎙️<div class="small mute">${m.en} · ${m.sw}</div></div><div class="row" style="gap:6px"><button class="listen" data-maa="${k}" aria-label="Play ${m.w}">🔊</button><button class="listen rec ${REC.has('maa-' + k) ? 'has' : ''}" data-rec="${k}" aria-label="Record ${m.w}">🎙️</button></div></div>`).join('')}</div></div>
-  <div class="card" style="margin-top:12px"><h3>🇰🇪 Kenyan accent</h3><p class="small" style="margin:0" data-voice></p></div>
+
   <div class="sec"><h2>How we greet in Maa</h2>${listenBtn(GREET_WAYS.map(g => g.t + '. ' + g.p).join(' '), 'en', '🔊')}</div>
   <div class="grid g2">${GREET_WAYS.map(g => `<div class="card"><div class="row" style="justify-content:space-between"><span style="font-size:2rem">${g.icon}</span>${listenBtn(g.t + '. ' + g.p)}</div><h3>${g.t}</h3><p class="mute" style="margin:0">${g.p}</p></div>`).join('')}</div>
   <div class="sec"><h2>Words that help children grow</h2></div>
@@ -509,20 +485,6 @@ V.mothers = () => {
 V.mothers.track = 'little';
 V.mothers.after = () => {
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { V.mothers.track = b.dataset.t; render(); });
-  const voiceNote = () => {
-    const v = $('[data-voice]'); if (!v) return;
-    if (window.EnkajiApp) {
-      const ke = EnkajiApp.kenyan();
-      v.innerHTML = `This phone reads English with <b>${esc(EnkajiApp.voice('en'))}</b> and Swahili with <b>${esc(EnkajiApp.voice('sw'))}</b>. ` +
-        (ke ? '🎉 A Kenyan / East African voice is in use.' : 'No Kenyan voice yet, so the accent is not Kenyan. Tap below, choose <b>Google Speech Services</b>, then <b>Install voice data</b> and add <b>Swahili</b> (or English, Kenya).') +
-        (ke ? '' : '<br><button class="btn" style="margin-top:10px" data-voiceset>🇰🇪 Add a Kenyan voice</button>');
-      return;
-    }
-    const l = VOICE.label(), ke = VOICE.kenyan('en') || VOICE.kenyan('sw');
-    v.innerHTML = `This phone speaks English with <b>${esc(l.en)}</b> and Swahili with <b>${esc(l.sw)}</b>. ` +
-      (ke ? '🎉 A Kenyan voice was found! English is read in an East African accent.' : 'No Kenyan voice on this phone yet. For a Kenyan accent, open the site in <b>Microsoft Edge</b> (it has Kenyan English and Swahili voices), or add <b>Swahili</b> in your phone\'s Text-to-speech settings.');
-  };
-  voiceNote(); setTimeout(voiceNote, 800);
   document.querySelectorAll('[data-rec]').forEach(b => b.onclick = async () => {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This phone cannot record. Try Chrome.');
     const k = b.dataset.rec;
@@ -777,12 +739,18 @@ function guideHTML(g) {
 // Explain, Elaborate, Evaluate). Explore has two equal routes, online simulation or offline build
 // with local materials, and both fill the same results table.
 const labState = id => (S.labs = S.labs || {}, S.labs[id] = S.labs[id] || { pred: null, rows: [], self: {} });
+// The 3D labs code (three.js, ~650 KB) is fetched and compiled once, ahead of time while the labs list is open
+// or the moment a lab is pressed, so the lab itself opens without that wait. Other pages never load it.
+const load3d = () => load3d.p || (load3d.p = import('./3d/labs3d.js').catch(e => { load3d.p = null; throw e; }));
+const warm3d = () => { if (!S.lab2d) (window.requestIdleCallback || setTimeout)(() => load3d().catch(() => {})); };
+document.addEventListener('pointerdown', e => { if (!S.lab2d && e.target.closest('a[href^="#/lab/"]')) load3d().catch(() => {}); }, true);
 V.labs = () => `<h1>🔬 Hands-on Labs</h1>
   <p class="mute" style="max-width:760px">Real science and engineering for children 4 to 8, the hands-on way LEGO Education teaches it, but with things you already have: planks, stones, bottle tops, sisal, jerrycans. Every lab works <b>online</b> in a simulated Mara and <b>offline</b> with local materials. Both give the <b>same result sheet</b>.</p>
   <div class="lab-how card"><b>Every lab has 5 steps:</b> <span>1 Engage: a real problem</span><span>2 Explore: test it</span><span>3 Explain: what we found</span><span>4 Elaborate: a new challenge</span><span>5 Evaluate: what I can do now</span></div>
   <div class="grid g3" style="margin-top:16px">${LABS.map(l => { const st = (S.labs || {})[l.id], n = st ? st.rows.length : 0;
     return `<a class="card lab-card" href="#/lab/${l.id}" style="--lc:${l.c}"><div class="lab-ico">${l.icon}</div><h3>${l.t}</h3><p class="mute small" style="margin:0 0 8px">${l.topic} · ${l.age}</p><p class="small" style="margin:0">${l.q}</p><div class="row small" style="margin-top:10px"><span class="pill">💻 Online</span><span class="pill">🧱 Offline</span>${n ? `<span class="pill">✅ ${n} result${n > 1 ? 's' : ''}</span>` : ''}</div></a>`; }).join('')}</div>`;
 
+V.labs.after = warm3d;
 V.lab = id => {
   const l = own(LAB, id) && LAB[id]; if (!l) return V.notfound();
   const st = labState(id), mode = V.lab.mode || 'online';
@@ -856,7 +824,7 @@ V.lab.after = id => {
   if (sim) {
     if (S.lab2d) go2d();
     else { sim.innerHTML = '<p class="lab-loading">🌍 Building the 3D Mara…</p>';
-      import('./3d/labs3d.js').then(m => { if (!sim.isConnected) return; if (!m.canRun3D()) return go2d(); sim.innerHTML = ''; m.MOUNT3D[id](sim, api); }).catch(go2d); }
+      load3d().then(m => { if (!sim.isConnected) return; if (!m.canRun3D()) return go2d(); sim.innerHTML = ''; try { m.MOUNT3D[id](sim, api); } catch { go2d(); } }).catch(go2d); }
   }
   const v2 = $('[data-view2d]'); if (v2) v2.onclick = () => { S.lab2d = !S.lab2d; save(); render(); };
   document.querySelectorAll('[data-pred]').forEach(b => b.onclick = () => { st.pred = +b.dataset.pred; save(); document.querySelectorAll('[data-pred]').forEach(x => x.setAttribute('aria-pressed', x === b)); SND.play('tap'); });
@@ -933,6 +901,13 @@ V.progress.after = () => { $('#reset').onclick = () => { if (confirm('Clear all 
 
 V.notfound = () => `<h1>Page not found</h1><a class="btn" href="#/home">Go home</a>`;
 
+// A Listen button only shows when Sanau or the child has recorded its words (there is no computer voice).
+function canSay(text, who = 'sanau') {
+  const w = speak.who; speak.who = who;
+  try { return !!(clipKey(text) || lineKey(text) || (!window.MAA_MODE && composeKeys(text))); } finally { speak.who = w; }
+}
+const hideSilentListens = (root = document) => root.querySelectorAll('[data-say]').forEach(b => { b.hidden = !canSay(b.dataset.say, b.dataset.who || 'sanau'); });
+
 // ---------- Router ----------
 function render() {
   speak.who = 'sanau'; // each page starts with Sanau; Naserian's games switch to the child's voice
@@ -944,6 +919,7 @@ function render() {
   const html = view(arg); $('#view').innerHTML = html;
   if (view.after && html !== V.notfound()) view.after(arg); // unknown ids (#/game/zzz) render not-found with no after
   if (window.VOICE_GUIDE) VOICE_GUIDE.page(r, arg); // speaks the page intro when the voice guide is on
+  hideSilentListens();
   if (typeof syncInstall === 'function') syncInstall();
   animateImpact();
   const navKey = { welcome: 'home', activity: 'activities', game: 'games', story: 'stories', module: 'training', cards: 'training', assistant: 'training', bricks: 'home' }[r] || r;

@@ -7,7 +7,10 @@ export { THREE };
 // ---------- materials ----------
 const cache = {};
 const once = (k, f) => cache[k] || (cache[k] = f());
-export const gloss = c => once('g' + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: .22, clearcoat: 1, clearcoatRoughness: .15 }));
+// LITE (set by the 3D labs on small phones): plain shiny plastic instead of clearcoat, which costs a lot per pixel.
+export const LITE = { on: false };
+export const gloss = c => LITE.on ? once('gl' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: .25, metalness: .05 }))
+  : once('g' + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: .22, clearcoat: 1, clearcoatRoughness: .15 }));
 export const matte = (c, r = .8) => once('m' + c + r, () => new THREE.MeshStandardMaterial({ color: c, roughness: r }));
 // Nursery-rhyme look: soft, satin skin that catches a warm sheen, like a toddler cartoon.
 const skinMat = c => once('s' + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: .42, sheen: .7, sheenRoughness: .5, sheenColor: '#ffc29a', clearcoat: .35, clearcoatRoughness: .45 }));
@@ -36,9 +39,13 @@ export function bigEye(r, iris = '#4a2612') {
 }
 
 // ---------- geometry helpers ----------
+// One shared shape per kind and size: nothing reshapes a geometry after it is made, and building a fresh
+// 48x32 sphere for every head, hill and ball took ~2 s on a slow phone when a lab opened.
+const GEO = new Map();
+export const SG = (C, ...a) => { const k = C.name + a.join(); let g = GEO.get(k); if (!g) GEO.set(k, g = new C(...a)); return g; };
 const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
-export const ball = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = M(new THREE.SphereGeometry(r, 48, 32), mat, x, y, z); m.scale.set(sx, sy, sz); return m; };
-const cap = (r, len, mat, y) => M(new THREE.CapsuleGeometry(r, len, 12, 32), mat, 0, y, 0);
+export const ball = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = M(SG(THREE.SphereGeometry, r, 48, 32), mat, x, y, z); m.scale.set(sx, sy, sz); return m; };
+const cap = (r, len, mat, y) => M(SG(THREE.CapsuleGeometry, r, len, 12, 32), mat, 0, y, 0);
 const put = (parent, child) => (parent.add(child), child); // add() returns the parent; this returns the child
 const G = (x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); return g; };
 // A ring of real beads (instanced spheres) in a repeating colour pattern.
@@ -47,7 +54,7 @@ export function beadRing(radius, y, beadR, colours, flatten = 1) {
   const g = G(0, y, 0);
   colours.forEach((col, ci) => {
     const idx = [...Array(n).keys()].filter(i => i % colours.length === ci);
-    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(beadR, 14, 10), gloss(col), idx.length);
+    const im = new THREE.InstancedMesh(SG(THREE.SphereGeometry, beadR, 14, 10), gloss(col), idx.length);
     const o = new THREE.Object3D();
     idx.forEach((i, j) => { const a = i / n * Math.PI * 2; o.position.set(Math.cos(a) * radius, 0, Math.sin(a) * radius * flatten); o.updateMatrix(); im.setMatrixAt(j, o.matrix); });
     im.castShadow = true; g.add(im);
@@ -73,8 +80,8 @@ export function person(o) {
     knee.add(cap(.135 * (child ? 1 : .82), .08 * LS, skin, -.1 * LS));
     const ankle = G(0, -.23 * LS, 0); knee.add(ankle);
     ankle.add(ball(.14, skin, 0, -.05, .06, 1, .78, 1.45));
-    put(ankle, M(new THREE.CylinderGeometry(.15, .15, .05, 32), matte('#3a2a22', .7), 0, -.13, .07)).scale.set(1, 1, 1.5); // akala tyre sandal
-    ankle.add(M(new THREE.TorusGeometry(.115, .024, 10, 32, Math.PI), gloss('#e53935'), 0, -.06, .11));
+    put(ankle, M(SG(THREE.CylinderGeometry, .15, .15, .05, 32), matte('#3a2a22', .7), 0, -.13, .07)).scale.set(1, 1, 1.5); // akala tyre sandal
+    ankle.add(M(SG(THREE.TorusGeometry, .115, .024, 10, 32, Math.PI), gloss('#e53935'), 0, -.06, .11));
     if (female) ankle.add(beadRing(.1, .06, .02, ['#ffffff', '#1E88E5', '#FDD835']));
     return { hip, knee, ankle };
   };
@@ -93,7 +100,7 @@ export function person(o) {
   const rings = kind === 'man' || kind === 'boy' ? 3 : kind === 'girl' ? 6 : 8;
   const collar = G(0, .13, .02); collar.rotation.x = .22; chest.add(collar); rig.collar = collar;
   const outer = .165 + (rings - 1) * .05;
-  collar.add(M(new THREE.CylinderGeometry(.14, outer + .02, .02 + rings * .02, 48, 1, true), gloss('#f4efe6'), 0, -.01 - rings * .01, 0));
+  collar.add(M(SG(THREE.CylinderGeometry, .14, outer + .02, .02 + rings * .02, 48, 1, true), gloss('#f4efe6'), 0, -.01 - rings * .01, 0));
   for (let i = 0; i < rings; i++) collar.add(beadRing(.165 + i * .05, -.003 - .02 * i, .027, i % 2 ? [cols[i % cols.length], '#ffffff'] : [cols[i % cols.length]], .92));
   chest.add(cap(.09, .06 + (child ? 0 : .05), skin, .1));
 
@@ -118,15 +125,15 @@ export function person(o) {
   h.add(ball(.44, skin, 0, .02, 0, 1.04, .97, .95));
   for (const sd of [1, -1]) h.add(ball(.22, skin, sd * .17, -.11, .12, 1, .9, .9));
   const hairCol = kind === 'elder' ? '#d9d2c8' : '#24150d';
-  const hair = M(new THREE.SphereGeometry(.458, 48, 32, 0, Math.PI * 2, 0, child ? 1.05 : 1.15), matte(hairCol, 1), 0, .05, -.03); hair.scale.set(1.04, .97, .95); h.add(hair);
+  const hair = M(SG(THREE.SphereGeometry, .458, 48, 32, 0, Math.PI * 2, 0, child ? 1.05 : 1.15), matte(hairCol, 1), 0, .05, -.03); hair.scale.set(1.04, .97, .95); h.add(hair);
   if (female) h.add(beadRing(.42, .2, .03, ['#E53935', '#ffffff', '#1E88E5', '#ffffff'], .94));
   const ink = matte(kind === 'elder' ? '#e6dfd6' : '#1a0e08', .7);
   for (const sd of [1, -1]) {
     h.add(ball(.085, skin, sd * .45, -.04, 0, .5, 1, .8));
     if (female) h.add(beadRing(.055, -.14, .02, ['#FDD835', '#E53935']).rotateX(Math.PI / 2).translateX(sd * .47));
     const eye = bigEye(child ? .135 : .11); eye.position.set(sd * .17, -.02, .355); eye.rotation.y = sd * .22; h.add(eye);
-    if (female) { const lash = M(new THREE.CapsuleGeometry(.014, .05, 6, 10), ink, sd * .29, .1, .34); lash.rotation.z = sd * -.9; h.add(lash); }
-    const brow = M(new THREE.TorusGeometry(.07, .014, 8, 20, 1.6), ink, sd * .17, .1, .4); brow.rotation.z = Math.PI / 2 - .8; h.add(brow);
+    if (female) { const lash = M(SG(THREE.CapsuleGeometry, .014, .05, 6, 10), ink, sd * .29, .1, .34); lash.rotation.z = sd * -.9; h.add(lash); }
+    const brow = M(SG(THREE.TorusGeometry, .07, .014, 8, 20, 1.6), ink, sd * .17, .1, .4); brow.rotation.z = Math.PI / 2 - .8; h.add(brow);
     if (child || female) h.add(ball(.07, once('blush', () => new THREE.MeshStandardMaterial({ color: '#ff6f61', roughness: .9, transparent: true, opacity: .32 })), sd * .27, -.16, .37, 1, .65, .3));
   }
   h.add(ball(.042, skin, 0, -.1, .45, 1.2, .85, .8));                          // button nose
@@ -186,8 +193,8 @@ export function dance(rig, t, loop = 8) {
 export const BRICK_COLS = ['#E53935', '#FB8C00', '#43A047', '#1E88E5', '#29B6F6', '#FDD835'];
 export function brick(c) {
   const g = G(), m = gloss(c);
-  g.add(M(new THREE.BoxGeometry(.32, .19, .16), m, 0, .095, 0));
-  for (let a = 0; a < 4; a++) for (let b = 0; b < 2; b++) g.add(M(new THREE.CylinderGeometry(.03, .03, .03, 20), m, -.12 + a * .08, .205, -.04 + b * .08));
+  g.add(M(SG(THREE.BoxGeometry, .32, .19, .16), m, 0, .095, 0));
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 2; b++) g.add(M(SG(THREE.CylinderGeometry, .03, .03, .03, 20), m, -.12 + a * .08, .205, -.04 + b * .08));
   return g;
 }
 // Cartoon cow (style from the user's reference): big round head, wide pink muzzle, huge eyes with
@@ -199,8 +206,8 @@ export function cow(col = '#8d5524', patch = null) {
   if (spot) for (const [x, y, z, r] of [[-.25, .95, .3, .22], [.2, .7, .38, .18], [-.4, .7, -.3, .2], [.15, 1.05, -.25, .2]]) put(g, ball(r, spot, x, y, z, 1.2, 1, .35)).lookAt(0, .78, 0);
   g.add(ball(.2, hide, .32, 1.18, 0, 1.1, .8, .8));                         // hump
   for (const [x, z] of [[.38, .26], [.38, -.26], [-.4, .26], [-.4, -.26]]) {
-    g.add(M(new THREE.CapsuleGeometry(.1, .26, 8, 16), hide, x, .3, z));
-    g.add(M(new THREE.CylinderGeometry(.1, .11, .08, 20), matte('#2b211c', .5), x, .04, z));  // hoof
+    g.add(M(SG(THREE.CapsuleGeometry, .1, .26, 8, 16), hide, x, .3, z));
+    g.add(M(SG(THREE.CylinderGeometry, .1, .11, .08, 20), matte('#2b211c', .5), x, .04, z));  // hoof
   }
   const head = G(.72, 1.12, 0); g.add(head);
   head.add(ball(.33, hide, 0, 0, 0, 1, 1.12, .95));
@@ -210,19 +217,19 @@ export function cow(col = '#8d5524', patch = null) {
     const eye = bigEye(.13, '#5a2e12'); eye.position.set(.22, .1, s * .19); eye.rotation.y = Math.PI / 2 - s * .62; head.add(eye);
     const ear = ball(.17, hide, -.05, .12, s * .38, .55, .28, 1); ear.rotation.x = s * .35; head.add(ear);
     put(head, ball(.12, pink, -.02, .12, s * .4, .3, .18, .8)).rotation.x = s * .35;
-    const horn = M(new THREE.ConeGeometry(.05, .2, 16), matte('#f1e6cf', .4), -.08, .36, s * .17); horn.rotation.set(s * .5, 0, .25); head.add(horn);
+    const horn = M(SG(THREE.ConeGeometry, .05, .2, 16), matte('#f1e6cf', .4), -.08, .36, s * .17); horn.rotation.set(s * .5, 0, .25); head.add(horn);
   }
   head.add(ball(.09, spot || hide, -.02, .33, 0, 1.4, .6, 1.3));            // forelock tuft
-  put(head, M(new THREE.TorusGeometry(.09, .016, 8, 20, Math.PI * .8), matte('#7a2e2a', .6), .43, -.3, 0)).rotation.set(0, Math.PI / 2, Math.PI * 1.1); // smile
+  put(head, M(SG(THREE.TorusGeometry, .09, .016, 8, 20, Math.PI * .8), matte('#7a2e2a', .6), .43, -.3, 0)).rotation.set(0, Math.PI / 2, Math.PI * 1.1); // smile
   head.scale.setScalar(1.15);
-  const tail = G(-.66, .95, 0); g.add(tail); tail.add(M(new THREE.CapsuleGeometry(.03, .4, 6, 10), hide, 0, -.2, 0)); tail.add(ball(.07, spot || matte('#2b211c'), 0, -.45, 0, .8, 1.2, .8));
+  const tail = G(-.66, .95, 0); g.add(tail); tail.add(M(SG(THREE.CapsuleGeometry, .03, .4, 6, 10), hide, 0, -.2, 0)); tail.add(ball(.07, spot || matte('#2b211c'), 0, -.45, 0, .8, 1.2, .8));
   g.userData = { head, tail };
   return g;
 }
 export function hut() {
   const g = G();
   // Toy-like enkaji: soft rounded mud wall, a puffy thatch dome, an arched door and a beaded trim.
-  g.add(M(new THREE.CylinderGeometry(.78, .84, .72, 48), matte('#d9a066', .85), 0, .36, 0));
+  g.add(M(SG(THREE.CylinderGeometry, .78, .84, .72, 48), matte('#d9a066', .85), 0, .36, 0));
   g.add(ball(1.02, matte('#f0c35c', .9), 0, .78, 0, 1, .62, 1));
   g.add(ball(.18, matte('#e2b14c', .9), 0, 1.38, 0, 1, .7, 1));
   g.add(beadRing(.83, .66, .04, ['#E53935', '#ffffff', '#1E88E5', '#FDD835']));
@@ -231,7 +238,7 @@ export function hut() {
 }
 export function acacia() {
   const g = G(), bark = matte('#8a5a3c', .85), leaf = matte('#5cbf3a', .8), leaf2 = matte('#7fd64f', .8);
-  g.add(M(new THREE.CylinderGeometry(.08, .13, 1.6, 14), bark, 0, .8, 0));
+  g.add(M(SG(THREE.CylinderGeometry, .08, .13, 1.6, 14), bark, 0, .8, 0));
   for (const [x, y, z, sx, m] of [[0, 1.75, 0, 1.6, leaf], [.7, 1.65, .1, 1, leaf], [-.75, 1.62, -.1, 1.1, leaf], [.1, 1.9, 0, 1.1, leaf2]]) g.add(ball(.6, m, x, y, z, sx, .34, .95));
   return g;
 }
@@ -247,29 +254,29 @@ export function hold(rig, prop) {
 // Boma: a ring (or arc) of thorny sticks.
 export function boma(r = 1.6, arc = Math.PI * 1.4, start = Math.PI * .8) {
   const g = G(), n = Math.round(r * arc * 6), wood = matte('#7a5a40', .95);
-  for (let i = 0; i <= n; i++) { const a = start + arc * i / n; const st = M(new THREE.CylinderGeometry(.035, .05, .8 + (i % 3) * .12, 8), wood, Math.cos(a) * r, .42, Math.sin(a) * r); st.rotation.set((i % 2 ? .12 : -.1), 0, (i % 3 - 1) * .1); g.add(st); }
-  for (const y of [.35, .65]) { const rail = M(new THREE.TorusGeometry(r, .03, 6, 64, arc), wood, 0, y, 0); rail.rotation.set(Math.PI / 2, 0, start); g.add(rail); }
+  for (let i = 0; i <= n; i++) { const a = start + arc * i / n; const st = M(SG(THREE.CylinderGeometry, .035, .05, .8 + (i % 3) * .12, 8), wood, Math.cos(a) * r, .42, Math.sin(a) * r); st.rotation.set((i % 2 ? .12 : -.1), 0, (i % 3 - 1) * .1); g.add(st); }
+  for (const y of [.35, .65]) { const rail = M(SG(THREE.TorusGeometry, r, .03, 6, 64, arc), wood, 0, y, 0); rail.rotation.set(Math.PI / 2, 0, start); g.add(rail); }
   return g;
 }
 export function river(w = 30, d = 3.2) {
-  const g = G(); const water = M(new THREE.BoxGeometry(w, .06, d), new THREE.MeshPhysicalMaterial({ color: '#4fb3e8', roughness: .15, clearcoat: 1, transmission: 0 }), 0, .03, 0); water.receiveShadow = true; g.add(water);
-  for (const s of [1, -1]) g.add(M(new THREE.BoxGeometry(w, .1, .25), matte('#a7834a', 1), 0, .05, s * d / 2));
+  const g = G(); const water = M(SG(THREE.BoxGeometry, w, .06, d), new THREE.MeshPhysicalMaterial({ color: '#4fb3e8', roughness: .15, clearcoat: 1, transmission: 0 }), 0, .03, 0); water.receiveShadow = true; g.add(water);
+  for (const s of [1, -1]) g.add(M(SG(THREE.BoxGeometry, w, .1, .25), matte('#a7834a', 1), 0, .05, s * d / 2));
   for (let i = 0; i < 9; i++) g.add(ball(.09, matte('#9e9e9e', .7), -10 + i * 2.4, .06, (i % 2 ? 1 : -1) * (d / 2 + .1), 1.4, .6, 1));
   return g;
 }
 export function fire() {
   const g = G(), wood = matte('#6d4c41', .9);
-  for (const r of [0, 1.05, 2.1]) { const arm = G(); arm.rotation.y = r; const log = M(new THREE.CylinderGeometry(.07, .08, .95, 10), wood, 0, .08, 0); log.rotation.z = Math.PI / 2; arm.add(log); g.add(arm); }
+  for (const r of [0, 1.05, 2.1]) { const arm = G(); arm.rotation.y = r; const log = M(SG(THREE.CylinderGeometry, .07, .08, .95, 10), wood, 0, .08, 0); log.rotation.z = Math.PI / 2; arm.add(log); g.add(arm); }
   const flame = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }); // unlit so the flame stays vivid
-  g.add(ball(.24, flame('#ff6a13'), 0, .38, 0, 1, 1.5, 1)); g.add(M(new THREE.ConeGeometry(.2, .42, 24), flame('#ff6a13'), 0, .72, 0));
-  g.add(ball(.15, flame('#ffb02e'), .02, .34, .1, 1, 1.5, 1)); g.add(M(new THREE.ConeGeometry(.12, .28, 20), flame('#ffb02e'), .02, .58, .1));
+  g.add(ball(.24, flame('#ff6a13'), 0, .38, 0, 1, 1.5, 1)); g.add(M(SG(THREE.ConeGeometry, .2, .42, 24), flame('#ff6a13'), 0, .72, 0));
+  g.add(ball(.15, flame('#ffb02e'), .02, .34, .1, 1, 1.5, 1)); g.add(M(SG(THREE.ConeGeometry, .12, .28, 20), flame('#ffb02e'), .02, .58, .1));
   g.add(ball(.08, flame('#fff3a0'), .03, .3, .18, 1, 1.4, 1));
   const light = new THREE.PointLight('#ff9a3c', 14, 9, 1.6); light.position.set(0, .7, 0); light.castShadow = true; g.add(light);
   return g;
 }
 export function maize(h = 1, cob = true) {
   const g = G(), green = matte('#5aa83a', .7), leaf = matte('#6fbf47', .7);
-  g.add(M(new THREE.CylinderGeometry(.04, .06, 2.2 * h, 10), green, 0, 1.1 * h, 0));
+  g.add(M(SG(THREE.CylinderGeometry, .04, .06, 2.2 * h, 10), green, 0, 1.1 * h, 0));
   for (let i = 0; i < 6; i++) { const lf = ball(.32 * h, leaf, 0, (.5 + i * .3) * h, 0, 1.4, .06, .35); lf.rotation.set(0, i * 2.1, -.5); lf.translateX(.35 * h); g.add(lf); }
   if (cob) { g.add(ball(.11 * h, gloss('#FDD835'), .12 * h, 1.4 * h, 0, .8, 1.9, .8)); g.add(ball(.1 * h, leaf, .1 * h, 1.3 * h, 0, .9, 1.6, .9)); }
   return g;
@@ -283,9 +290,9 @@ export function seed(s = 1) { return ball(.16 * s, gloss('#FDD835'), 0, 0, 0, 1,
 // Soil cut-away: topsoil, subsoil, rock.
 export function soil() {
   const g = G(), w = 4.2, d = 1.2;
-  [['#4e342e', .55], ['#a1887f', .55], ['#9e9e9e', .6]].forEach(([c, h], i) => g.add(M(new THREE.BoxGeometry(w, h, d), matte(c, .95), 0, 1.7 - i * .58, 0)));
+  [['#4e342e', .55], ['#a1887f', .55], ['#9e9e9e', .6]].forEach(([c, h], i) => g.add(M(SG(THREE.BoxGeometry, w, h, d), matte(c, .95), 0, 1.7 - i * .58, 0)));
   g.add(ball(.13, gloss('#FDD835'), -.4, 2.03, .3, 1, .75, .9));
-  const worm = M(new THREE.TorusGeometry(.18, .045, 10, 24, Math.PI * 1.3), matte('#e57373', .5), -1.3, 1.75, .62); g.add(worm);
+  const worm = M(SG(THREE.TorusGeometry, .18, .045, 10, 24, Math.PI * 1.3), matte('#e57373', .5), -1.3, 1.75, .62); g.add(worm);
   return g;
 }
 
@@ -294,7 +301,7 @@ export function soil() {
 export function lamb() {
   const g = G(), wool = once('wool', () => new THREE.MeshPhysicalMaterial({ color: '#f3e6cf', roughness: .95, sheen: 1, sheenColor: '#ffffff' })), face = matte('#8d4a26', .6);
   for (const [x, y, z, r] of [[0, .62, 0, .36], [-.28, .58, .12, .26], [.26, .6, .14, .25], [-.3, .58, -.14, .25], [.22, .58, -.16, .25], [0, .82, 0, .26], [-.12, .78, .2, .22], [.1, .78, -.2, .22], [-.42, .66, 0, .2]]) g.add(ball(r, wool, x, y, z));
-  for (const [x, z] of [[.2, .15], [.2, -.15], [-.22, .15], [-.22, -.15]]) g.add(M(new THREE.CapsuleGeometry(.055, .2, 6, 12), matte('#4e2f1c', .6), x, .2, z));
+  for (const [x, z] of [[.2, .15], [.2, -.15], [-.22, .15], [-.22, -.15]]) g.add(M(SG(THREE.CapsuleGeometry, .055, .2, 6, 12), matte('#4e2f1c', .6), x, .2, z));
   const head = G(.45, .72, 0); g.add(head); head.add(ball(.22, face, 0, 0, 0, 1.05, 1, .9));
   head.add(ball(.14, wool, -.05, .17, 0, 1, .7, 1));                        // woolly fringe
   head.add(ball(.1, matte('#b5704a', .55), .17, -.08, 0, .8, .7, 1));       // muzzle
@@ -307,22 +314,22 @@ export function lamb() {
 export function goat() {
   const g = G(), hair = matte('#f4efe6', .8), patch = matte('#5d4037', .8);
   g.add(ball(.36, hair, 0, .6, 0, 1.25, .85, .8)); g.add(ball(.16, patch, -.12, .72, .18, 1.3, 1, .4));
-  for (const [x, z] of [[.24, .14], [.24, -.14], [-.26, .14], [-.26, -.14]]) g.add(M(new THREE.CapsuleGeometry(.05, .26, 6, 12), hair, x, .22, z));
+  for (const [x, z] of [[.24, .14], [.24, -.14], [-.26, .14], [-.26, -.14]]) g.add(M(SG(THREE.CapsuleGeometry, .05, .26, 6, 12), hair, x, .22, z));
   const head = G(.5, .86, 0); g.add(head); head.add(ball(.18, hair, 0, 0, 0, 1.2, .95, .85));
-  put(head, M(new THREE.ConeGeometry(.05, .16, 10), hair, .12, -.2, 0)).rotation.z = Math.PI; // beard
+  put(head, M(SG(THREE.ConeGeometry, .05, .16, 10), hair, .12, -.2, 0)).rotation.z = Math.PI; // beard
   for (const s of [1, -1]) {
     const eye = bigEye(.065, '#3a1c0c'); eye.position.set(.13, .05, s * .1); eye.rotation.y = Math.PI / 2 - s * .65; head.add(eye);
-    put(head, M(new THREE.ConeGeometry(.03, .22, 10), matte('#bdb3a4', .5), -.05, .2, s * .06)).rotation.z = .5; // horn
+    put(head, M(SG(THREE.ConeGeometry, .03, .22, 10), matte('#bdb3a4', .5), -.05, .2, s * .06)).rotation.z = .5; // horn
     put(head, ball(.09, hair, -.06, .02, s * .17, .4, .25, 1)).rotation.x = s * .9;                         // ear
   }
   return g;
 }
 export function drum(k = 'L') {
   const g = G(), body = matte(k === 'L' ? '#8d4a26' : '#c62828', .6), skin = matte('#f3e2c7', .7);
-  g.add(M(new THREE.CylinderGeometry(.42, .32, .9, 40), body, 0, .45, 0));
-  g.add(M(new THREE.CylinderGeometry(.43, .43, .04, 40), skin, 0, .91, 0));
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const c = M(new THREE.CylinderGeometry(.012, .012, .9, 6), skin, Math.cos(a) * .375, .45, Math.sin(a) * .375); c.rotation.set(-Math.sin(a) * .11, 0, Math.cos(a) * .11); g.add(c); }
-  put(g, M(new THREE.TorusGeometry(.42, .03, 8, 40), gloss('#FDD835'), 0, .86, 0)).rotation.x = Math.PI / 2;
+  g.add(M(SG(THREE.CylinderGeometry, .42, .32, .9, 40), body, 0, .45, 0));
+  g.add(M(SG(THREE.CylinderGeometry, .43, .43, .04, 40), skin, 0, .91, 0));
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const c = M(SG(THREE.CylinderGeometry, .012, .012, .9, 6), skin, Math.cos(a) * .375, .45, Math.sin(a) * .375); c.rotation.set(-Math.sin(a) * .11, 0, Math.cos(a) * .11); g.add(c); }
+  put(g, M(SG(THREE.TorusGeometry, .42, .03, 8, 40), gloss('#FDD835'), 0, .86, 0)).rotation.x = Math.PI / 2;
   return g;
 }
 export const bean = () => { const g = G(); g.add(ball(.2, gloss('#8d3b2a'), 0, .12, 0, 1.4, .75, .9)); g.add(ball(.05, matte('#d08b72', .5), .05, .2, .06, 1.6, .4, .6)); return g; };
@@ -330,42 +337,42 @@ export const cob = () => { const g = G(); g.add(ball(.14, gloss('#FDD835'), 0, .
 export const stone = () => { const g = G(); for (const [x, y, z, r, c] of [[-.1, .13, 0, .17, '#9e9e9e'], [.14, .11, .06, .14, '#8d8d8d'], [.02, .28, .02, .12, '#b0b0b0']]) g.add(ball(r, matte(c, .9), x, y, z, 1.15, .85, 1)); return g; };
 export function basket(item) {
   const g = G(), weave = matte('#c8a165', .9);
-  g.add(M(new THREE.CylinderGeometry(.55, .42, .5, 40, 1, true), weave, 0, .25, 0));
-  g.add(M(new THREE.CylinderGeometry(.42, .42, .03, 40), weave, 0, .02, 0));
-  for (const y of [.12, .25, .38]) put(g, M(new THREE.TorusGeometry(.43 + y * .25, .018, 6, 48), matte('#9c7a45', .9), 0, y, 0)).rotation.x = Math.PI / 2;
-  put(g, M(new THREE.TorusGeometry(.56, .045, 10, 48), matte('#a8844f', .9), 0, .5, 0)).rotation.x = Math.PI / 2;
+  g.add(M(SG(THREE.CylinderGeometry, .55, .42, .5, 40, 1, true), weave, 0, .25, 0));
+  g.add(M(SG(THREE.CylinderGeometry, .42, .42, .03, 40), weave, 0, .02, 0));
+  for (const y of [.12, .25, .38]) put(g, M(SG(THREE.TorusGeometry, .43 + y * .25, .018, 6, 48), matte('#9c7a45', .9), 0, y, 0)).rotation.x = Math.PI / 2;
+  put(g, M(SG(THREE.TorusGeometry, .56, .045, 10, 48), matte('#a8844f', .9), 0, .5, 0)).rotation.x = Math.PI / 2;
   if (item) for (const [x, z, r] of [[-.15, .05, .3], [.15, -.05, -.4], [0, .15, 1.2]]) { const it = item(); it.position.set(x, .38, z); it.rotation.y = r; it.scale.setScalar(.8); g.add(it); }
   return g;
 }
 export function cup(level = .6) {
   const g = G(), glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .1, transparent: true, opacity: .45 });
-  g.add(M(new THREE.CylinderGeometry(.26, .21, .6, 32, 1, true), glass, 0, .3, 0));
-  if (level > 0) g.add(M(new THREE.CylinderGeometry(.205 + .05 * level, .205, .58 * level, 32), matte('#fffdf4', .5), 0, .29 * level + .01, 0));
-  put(g, M(new THREE.TorusGeometry(.12, .025, 8, 24, Math.PI), glass, .27, .32, 0)).rotation.z = -Math.PI / 2;
+  g.add(M(SG(THREE.CylinderGeometry, .26, .21, .6, 32, 1, true), glass, 0, .3, 0));
+  if (level > 0) g.add(M(SG(THREE.CylinderGeometry, .205 + .05 * level, .205, .58 * level, 32), matte('#fffdf4', .5), 0, .29 * level + .01, 0));
+  put(g, M(SG(THREE.TorusGeometry, .12, .025, 8, 24, Math.PI), glass, .27, .32, 0)).rotation.z = -Math.PI / 2;
   return g;
 }
-export function shukaCloth() { const g = G(); for (let i = 0; i < 3; i++) put(g, M(new THREE.BoxGeometry(1, .08, .7), shuka('#c62828'), 0, .04 + i * .085, 0)).rotation.y = (i - 1) * .06; return g; }
+export function shukaCloth() { const g = G(); for (let i = 0; i < 3; i++) put(g, M(SG(THREE.BoxGeometry, 1, .08, .7), shuka('#c62828'), 0, .04 + i * .085, 0)).rotation.y = (i - 1) * .06; return g; }
 export function sun3d() {
   const g = G(), core = new THREE.MeshStandardMaterial({ color: '#ffd54f', emissive: '#ffb300', emissiveIntensity: .8, roughness: .4 });
   g.add(ball(.4, core, 0, .6, 0));
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; put(g, M(new THREE.ConeGeometry(.07, .26, 12), core, Math.cos(a) * .58, .6 + Math.sin(a) * .58, 0)).rotation.z = a - Math.PI / 2; }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; put(g, M(SG(THREE.ConeGeometry, .07, .26, 12), core, Math.cos(a) * .58, .6 + Math.sin(a) * .58, 0)).rotation.z = a - Math.PI / 2; }
   return g;
 }
 export function drop() {
   const g = G(), w = new THREE.MeshPhysicalMaterial({ color: '#4fc3f7', roughness: .05, clearcoat: 1 });
-  g.add(ball(.3, w, 0, .32, 0)); g.add(M(new THREE.ConeGeometry(.29, .5, 32), w, 0, .7, 0)); g.add(ball(.07, new THREE.MeshBasicMaterial({ color: '#ffffff' }), -.12, .42, .25));
+  g.add(ball(.3, w, 0, .32, 0)); g.add(M(SG(THREE.ConeGeometry, .29, .5, 32), w, 0, .7, 0)); g.add(ball(.07, new THREE.MeshBasicMaterial({ color: '#ffffff' }), -.12, .42, .25));
   return g;
 }
 export function stick(len = 1.6) {
   const g = G(), wood = matte('#8d6e63', .9);
-  g.add(M(new THREE.CylinderGeometry(.06, .07, len, 12), wood, 0, len / 2, 0));
-  put(g, M(new THREE.CylinderGeometry(.03, .02, .25, 8), wood, .07, len * .7, 0)).rotation.z = -.6; // a little side twig
+  g.add(M(SG(THREE.CylinderGeometry, .06, .07, len, 12), wood, 0, len / 2, 0));
+  put(g, M(SG(THREE.CylinderGeometry, .03, .02, .25, 8), wood, .07, len * .7, 0)).rotation.z = -.6; // a little side twig
   return g;
 }
 export function bundle() {
   const g = G();
   for (let i = 0; i < 10; i++) { const s = stick(1.6); s.position.set((i % 5 - 2) * .13, 0, i < 5 ? .06 : -.06); s.rotation.z = (i % 5 - 2) * .02; g.add(s); }
-  for (const y of [.45, 1.1]) put(g, M(new THREE.TorusGeometry(.36, .03, 8, 32), matte('#c62828', .7), 0, y, 0)).rotation.x = Math.PI / 2;
+  for (const y of [.45, 1.1]) put(g, M(SG(THREE.TorusGeometry, .36, .03, 8, 32), matte('#c62828', .7), 0, y, 0)).rotation.x = Math.PI / 2;
   return g;
 }
 // A glossy block with letters printed on the front (syllables, letters, sums).
@@ -374,40 +381,40 @@ export function textBlock(text, col = '#ffffff', ink = '#2a1a12', w = .9) {
   x.fillStyle = col; x.fillRect(0, 0, 256, 220); x.fillStyle = ink; x.font = '900 150px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 118);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const side = new THREE.MeshPhysicalMaterial({ color: col, roughness: .35, clearcoat: .6 }), face = new THREE.MeshPhysicalMaterial({ map: t, roughness: .35, clearcoat: .6 });
-  const g = G(); g.add(M(new THREE.BoxGeometry(w, .78, .3), [side, side, side, side, face, side], 0, .39, 0)); return g;
+  const g = G(); g.add(M(SG(THREE.BoxGeometry, w, .78, .3), [side, side, side, side, face, side], 0, .39, 0)); return g;
 }
 // ---------- 2D labs fallback sprites (rendered to assets/lab-*.webp) ----------
 export function jerrycan(c = '#f2c418') {
   const g = G(), body = gloss(c);
-  g.add(M(new THREE.BoxGeometry(.5, .6, .26), body, 0, .3, 0));
+  g.add(M(SG(THREE.BoxGeometry, .5, .6, .26), body, 0, .3, 0));
   for (const [x, y] of [[-.25, 0], [.25, 0], [-.25, .6], [.25, .6]]) g.add(ball(.02, body, x, y, 0)); // soften corners
-  g.add(M(new THREE.CylinderGeometry(.06, .06, .1, 20), gloss('#3a3a3a'), -.14, .65, 0));
-  put(g, M(new THREE.TorusGeometry(.1, .03, 10, 24, Math.PI), body, .1, .6, 0));
+  g.add(M(SG(THREE.CylinderGeometry, .06, .06, .1, 20), gloss('#3a3a3a'), -.14, .65, 0));
+  put(g, M(SG(THREE.TorusGeometry, .1, .03, 10, 24, Math.PI), body, .1, .6, 0));
   return g;
 }
 export function toyCar() {
   const g = G();
-  put(g, M(new THREE.CapsuleGeometry(.14, .4, 8, 20), gloss('#E53935'), 0, .22, 0)).rotation.z = Math.PI / 2;
+  put(g, M(SG(THREE.CapsuleGeometry, .14, .4, 8, 20), gloss('#E53935'), 0, .22, 0)).rotation.z = Math.PI / 2;
   g.add(ball(.15, gloss('#ff7961'), .02, .34, 0, 1.2, .8, .9));
   g.add(ball(.07, gloss('#bde8ff'), .12, .38, 0, .6, .6, 1.25));
-  for (const [x, z] of [[-.2, .14], [.2, .14], [-.2, -.14], [.2, -.14]]) put(g, M(new THREE.CylinderGeometry(.1, .1, .07, 24), gloss('#1E88E5'), x, .1, z)).rotation.x = Math.PI / 2;
+  for (const [x, z] of [[-.2, .14], [.2, .14], [-.2, -.14], [.2, -.14]]) put(g, M(SG(THREE.CylinderGeometry, .1, .1, .07, 24), gloss('#1E88E5'), x, .1, z)).rotation.x = Math.PI / 2;
   return g;
 }
 export function well() {
   const g = G(), stoneM = matte('#a6a6a6', .85);
-  g.add(M(new THREE.CylinderGeometry(1, 1.05, .7, 40, 1, true), stoneM, 0, .35, 0));
-  put(g, M(new THREE.TorusGeometry(1, .12, 12, 40), matte('#bdbdbd', .8), 0, .7, 0)).rotation.x = Math.PI / 2;
-  g.add(M(new THREE.CylinderGeometry(.92, .92, .02, 40), gloss('#3a7fb8'), 0, .5, 0));
+  g.add(M(SG(THREE.CylinderGeometry, 1, 1.05, .7, 40, 1, true), stoneM, 0, .35, 0));
+  put(g, M(SG(THREE.TorusGeometry, 1, .12, 12, 40), matte('#bdbdbd', .8), 0, .7, 0)).rotation.x = Math.PI / 2;
+  g.add(M(SG(THREE.CylinderGeometry, .92, .92, .02, 40), gloss('#3a7fb8'), 0, .5, 0));
   return g;
 }
 export function pulleyWheel() {
   const g = G();
-  put(g, M(new THREE.CylinderGeometry(.3, .3, .12, 40), matte('#8d6e63', .7), 0, 0, 0)).rotation.x = Math.PI / 2;
-  put(g, M(new THREE.TorusGeometry(.3, .04, 10, 40), matte('#5d4037', .7), 0, 0, 0));
-  put(g, M(new THREE.CylinderGeometry(.07, .07, .16, 20), gloss('#3a3a3a'), 0, 0, 0)).rotation.x = Math.PI / 2;
+  put(g, M(SG(THREE.CylinderGeometry, .3, .3, .12, 40), matte('#8d6e63', .7), 0, 0, 0)).rotation.x = Math.PI / 2;
+  put(g, M(SG(THREE.TorusGeometry, .3, .04, 10, 40), matte('#5d4037', .7), 0, 0, 0));
+  put(g, M(SG(THREE.CylinderGeometry, .07, .07, .16, 20), gloss('#3a3a3a'), 0, 0, 0)).rotation.x = Math.PI / 2;
   return g;
 }
-export function coin() { const g = G(); put(g, M(new THREE.CylinderGeometry(.3, .3, .07, 40), gloss('#fbc02d'), 0, .3, 0)).rotation.x = Math.PI / 2; g.add(M(new THREE.TorusGeometry(.24, .02, 8, 40), gloss('#f9a825'), 0, .3, .04)); return g; }
+export function coin() { const g = G(); put(g, M(SG(THREE.CylinderGeometry, .3, .3, .07, 40), gloss('#fbc02d'), 0, .3, 0)).rotation.x = Math.PI / 2; g.add(M(SG(THREE.TorusGeometry, .24, .02, 8, 40), gloss('#f9a825'), 0, .3, .04)); return g; }
 export function beadString(cols = ['#E53935', '#ffffff', '#1E88E5', '#FDD835', '#E53935', '#ffffff', '#43A047']) {
   const g = G(); cols.forEach((c, i) => { const a = Math.PI * (i + .5) / cols.length; g.add(ball(.13, gloss(c), -Math.cos(a) * .9, .7 - Math.sin(a) * .45, 0)); }); return g;
 }

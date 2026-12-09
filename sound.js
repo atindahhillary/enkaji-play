@@ -141,8 +141,7 @@ function playVoice(src) {
   return a.play().then(() => a, () => { if (voiceAudio === a) voiceAudio = null; return false; });
 }
 function voiceBusy() {
-  if (voiceAudio && !voiceAudio.paused && !voiceAudio.ended) return true;
-  try { return window.EnkajiApp ? EnkajiApp.speaking() : !!(window.speechSynthesis && speechSynthesis.speaking); } catch { return false; }
+  return !!(voiceAudio && !voiceAudio.paused && !voiceAudio.ended);
 }
 
 // Sanau's recorded script lines: look up a line by its exact text.
@@ -178,11 +177,11 @@ function playLine(text, onend, retry) {
   stopSpeech();
   const a = newVoice(`voice/${k}.mp3`, VOICE_KEY_WHO(k));
   let done = false; const fin = () => { if (!done) { done = true; onend && onend(); } };
-  // A missing or broken clip falls back to the phone voice (and is not tried again).
+  // A missing or broken clip is forgotten for this visit; the line then goes on silently.
   const fail = () => { if (done) return; done = true; SANAU_LINES.delete(k); if (typeof VOICE_CLIPS !== 'undefined') { VOICE_CLIPS.drop(k); } retry ? retry() : onend && onend(); };
   a.onended = fin; a.onerror = fail;
   // play() also rejects when a newer line cuts this one off (AbortError) or the browser blocks sound
-  // before the first tap (NotAllowedError). Neither means the clip is broken: never retry it in the phone voice.
+  // before the first tap (NotAllowedError). Neither means the clip is broken: do not forget it.
   a.play().catch(e => {
     if (voiceAudio !== a || (e && (e.name === 'AbortError' || e.name === 'NotAllowedError'))) { if (voiceAudio === a) fin(); else done = true; return; }
     fail();
@@ -192,7 +191,7 @@ function playLine(text, onend, retry) {
 
 // ---------- Joined lines: a changing sentence spoken from Sanau's recorded pieces ----------
 // "Mama needs 34 sticks for the fire." -> mama needs | thirty | four | sticks for the fire. Longest recorded piece wins.
-// Returns the clip keys, or null when any part is not recorded yet (the phone voice is used instead).
+// Returns the clip keys, or null when any part is not recorded yet (then the line is not spoken).
 let PIECES = null; const CPIECES = {};
 const EN_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -246,10 +245,10 @@ function playSeq(keys, onend) {
 }
 playSeq.gen = 0;
 
-// Stop any speech: the browser's, or Android's when running inside the app.
+// Stop whatever recording is playing.
 function stopSpeech() {
   playSeq.gen++;
-  try { if (voiceAudio) { voiceAudio.onended = voiceAudio.onerror = null; voiceAudio.pause(); voiceAudio = null; } } catch {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} try { window.EnkajiApp && EnkajiApp.stop(); } catch {} }
+  try { if (voiceAudio) { voiceAudio.onended = voiceAudio.onerror = null; voiceAudio.pause(); voiceAudio = null; } } catch {} }
 
 // Play Sanau's recorded clip for a Maa word, if there is one. Resolves to the Audio, or false.
 function playSanau(k) {
@@ -257,28 +256,3 @@ function playSanau(k) {
   return playVoice(`voice/${k}.mp3`);
 }
 
-// ---------- Kenyan voices ----------
-// Edge and some Android phones ship Kenyan voices (en-KE, sw-KE). Maa has no voice anywhere,
-// so Maa words are spoken by the Swahili voice using a Swahili-style respelling (see MAA in data.js).
-const VOICE = (() => {
-  let list = [];
-  const load = () => { list = window.speechSynthesis ? speechSynthesis.getVoices() : []; };
-  if (window.speechSynthesis) { load(); speechSynthesis.onvoiceschanged = load; }
-  const by = langs => {
-    for (const l of langs) {
-      const m = list.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(l.toLowerCase()));
-      if (m.length) return m.find(v => /natural|online|google/i.test(v.name)) || m[0];
-    }
-    return null;
-  };
-  return {
-    // East African voices only: never a British, American or other western voice. English falls back to
-    // a Swahili voice, which reads English with an East African accent.
-    pick: lang => lang === 'sw' ? by(['sw-KE', 'sw-TZ', 'sw-UG', 'sw']) : by(['en-KE', 'sw-KE', 'en-TZ', 'en-UG', 'sw-TZ', 'sw']),
-    kenyan: lang => { const v = VOICE.pick(lang); return !!v && /(-KE|^sw)/i.test(v.lang.replace('_', '-')); },
-    label() {
-      const e = VOICE.pick('en'), s = VOICE.pick('sw');
-      return { en: e ? e.name.replace(/Microsoft |Online |\(Natural\)| - .*$/g, '').trim() + ' (' + e.lang + ')' : 'none', sw: s ? s.name.replace(/Microsoft |Online |\(Natural\)| - .*$/g, '').trim() + ' (' + s.lang + ')' : 'none' };
-    },
-  };
-})();
