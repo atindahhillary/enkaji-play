@@ -99,6 +99,7 @@
   function start(d) {
     clearTimeout(endT);
     who = d.who === 'child' ? 'child' : 'sanau';
+    if (ctx && ctx.state === 'suspended') try { ctx.resume(); } catch (e) {} // e.g. back from the background
     audio = d.audio instanceof HTMLMediaElement ? d.audio : null;
     if (audio && !tap(audio)) audio = null;
     live = talk.on = true; talk.who = who;

@@ -129,7 +129,7 @@ let voiceAudio = null;
 const voiceEvt = (state, who, audio) => dispatchEvent(new CustomEvent('enkaji:voice', { detail: { state, who, audio } }));
 const VOICE_KEY_WHO = k => /^c_/.test(k) ? 'child' : 'sanau';
 function newVoice(src, who) {
-  const a = voiceAudio = new Audio(src);
+  const a = voiceAudio = src instanceof HTMLMediaElement ? src : new Audio(src);
   a.addEventListener('playing', () => voiceEvt('start', who, a));
   ['ended', 'pause', 'error'].forEach(t => a.addEventListener(t, () => voiceEvt('end', who, a)));
   return a;
@@ -179,7 +179,13 @@ function playLine(text, onend, retry) {
   let done = false; const fin = () => { if (!done) { done = true; onend && onend(); } };
   // A missing or broken clip falls back to the phone voice (and is not tried again).
   const fail = () => { if (done) return; done = true; SANAU_LINES.delete(k); if (typeof VOICE_CLIPS !== 'undefined') { VOICE_CLIPS.drop(k); } retry ? retry() : onend && onend(); };
-  a.onended = fin; a.onerror = fail; a.play().catch(fail);
+  a.onended = fin; a.onerror = fail;
+  // play() also rejects when a newer line cuts this one off (AbortError) or the browser blocks sound
+  // before the first tap (NotAllowedError). Neither means the clip is broken: never retry it in the phone voice.
+  a.play().catch(e => {
+    if (voiceAudio !== a || (e && (e.name === 'AbortError' || e.name === 'NotAllowedError'))) { if (voiceAudio === a) fin(); else done = true; return; }
+    fail();
+  });
   return true;
 }
 
@@ -201,15 +207,20 @@ function composeKeys(text) {
     VOICE_SCRIPT.forEach(p => p.lines.forEach(([k, t]) => add(t, k)));
     VOICE_SCRIPT2.forEach(p => p.lines.forEach(t => add(t, VOICE_KEY2(t))));
   }
-  // Which take fills a piece: the speaker's own, then Sanau's older clips, then the other speaker's.
-  const who = speak.who === 'child' ? 'child' : 'sanau';
-  if (typeof VOICE_CLIPS !== 'undefined' && !CPIECES[who]) {
-    const m = w2 => new Map(Object.entries(VOICE_CLIPS[w2]).map(([t, k]) => [VOICE_WORDS(t).join(' '), k]));
-    CPIECES[who] = new Map([...m(who === 'child' ? 'sanau' : 'child'), ...PIECES, ...m(who)]);
+  // A sentence is said by one voice only: the speaker's own pieces if they cover it, else the other speaker's.
+  // Sanau's pieces are her older clips plus her new takes; the child's are the child's takes.
+  if (typeof VOICE_CLIPS !== 'undefined' && !CPIECES.sanau) {
+    const m = w2 => Object.entries(VOICE_CLIPS[w2]).map(([t, k]) => [VOICE_WORDS(t).join(' '), k]);
+    CPIECES.sanau = new Map([...PIECES, ...m('sanau')]); CPIECES.child = new Map(m('child'));
   }
-  const P = CPIECES[who] || PIECES;
-  if (!P.size) return null;
+  const who = speak.who === 'child' ? 'child' : 'sanau';
+  const sets = CPIECES.sanau ? [CPIECES[who], CPIECES[who === 'child' ? 'sanau' : 'child']] : [PIECES];
   const w = VOICE_WORDS(text).flatMap(x => /^\d+$/.test(x) ? numWords(+x) : [x]);
+  for (const P of sets) { const keys = P.size && cover(w, P); if (keys) return keys; }
+  return null;
+}
+// Longest recorded piece first; null when any word is not covered.
+function cover(w, P) {
   const keys = [];
   for (let i = 0; i < w.length;) {
     let hit = 0;
@@ -219,13 +230,15 @@ function composeKeys(text) {
   }
   return keys.length ? keys : null;
 }
+console.assert(String(cover(['a', 'b', 'c'], new Map([['a b', 1], ['c', 2], ['a', 3]]))) === '1,2' && cover(['x'], new Map()) === null, 'cover');
 // Plays clips one after another on the voice channel. Any new speech (stopSpeech) ends the sequence.
 function playSeq(keys, onend) {
   stopSpeech(); const gen = ++playSeq.gen; let i = 0;
+  const pre = keys.map(k => { const a = new Audio(`voice/${k}.mp3`); a.preload = 'auto'; return a; });
   const next = () => {
     if (gen !== playSeq.gen) return;
     if (i >= keys.length) { voiceAudio = null; onend && onend(); return; }
-    const k = keys[i++], a = newVoice(`voice/${k}.mp3`, VOICE_KEY_WHO(k));
+    const k = keys[i], a = newVoice(pre[i++], VOICE_KEY_WHO(k));
     a.onended = next; a.onerror = next; a.play().catch(next);
   };
   next(); return true;
