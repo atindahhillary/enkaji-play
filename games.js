@@ -6,7 +6,9 @@ const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const restart = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+// Replay a CSS animation. The class goes back on two frames later instead of after a forced layout
+// (void el.offsetWidth), which cost up to half a second per line on a slow phone.
+const restart = (el, cls) => { if (!el) return; el.classList.remove(cls); const t = el._rs = (el._rs || 0) + 1; requestAnimationFrame(() => requestAnimationFrame(() => { if (el._rs === t) el.classList.add(cls); })); };
 const pickNew = (arr, last) => { let x; do x = arr[rnd(0, arr.length - 1)]; while (arr.length > 1 && x === last); return x; };
 
 // ---------- motion primitives ----------
@@ -91,7 +93,7 @@ function stage(el, host, scene, name) {
       speak.who = host === 'naserian' ? 'child' : 'sanau';
       return parts ? talk(parts) : Promise.resolve();
     },
-    kerri(mood) { const k = q('[data-kerri]'); if (!k) return; k.className = 'kerri'; void k.offsetWidth; k.classList.add(mood); },
+    kerri(mood) { const k = q('[data-kerri]'); if (!k) return; k.className = 'kerri'; restart(k, mood); },
     hud(level, label = 'Level') { const l = q('[data-lvl]'); if (l) l.textContent = `${label} ${level}`; },
     win() { const s = q('[data-stars]'); if (s) { s.textContent = '⭐'.repeat(Math.min(++st.k, 10)); restart(s, 'pop'); } },
     k: 0,
@@ -444,7 +446,7 @@ const GAME_MOUNT = {
           st.say(`Pole! A <b>bug</b> at step ${i + 1}! ${trees.has(key(nx, ny)) ? 'A tree is in the way.' : 'That is outside the field.'} Fix the code and run again.`, [{ en: 'Pole! A bug. Fix the code and run again.' }]);
           busy = false; return;
         }
-        x = nx; y = ny; place(x, y); SND.play('tap'); await wait(450);
+        x = nx; y = ny; place(x, y); SND.play('step'); await wait(450);
       }
       if (key(x, y) === key(...goal)) {
         restart(cowEl, 'hop'); SND.play('moo'); burstAt(cowEl); st.kerri('happy'); st.win(++wins); level++;

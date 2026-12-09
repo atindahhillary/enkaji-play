@@ -516,3 +516,7 @@ img.cow3d { object-fit: contain; }
 .ai-vote { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-weight: 700; }
 .ai-vote [aria-pressed="true"] { outline: 3px solid var(--o); }
 .ai-past { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; margin-bottom: 8px; font: inherit; cursor: pointer; border: 0; }
+/* Fast page opening: cards in long grids below the screen are laid out only when scrolled near.
+   'auto' remembers each card's real height once seen, so scrolling does not jump. */
+#view .grid > * { content-visibility: auto; contain-intrinsic-size: auto 280px; }
+@media print { #view .grid > * { content-visibility: visible; } }

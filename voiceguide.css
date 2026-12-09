@@ -11,7 +11,7 @@
   .vg-toggle .vg-t { position: static; width: auto; height: auto; clip: auto; white-space: normal; }
 }
 @media (min-width: 761px) and (max-height: 839px) { .vg-toggle { bottom: 12px; } }
-/* Heard once, tap again to go: a white and blue ring that shows on red, cream and white. */
+/* Held to hear: a white and blue ring that shows on red, cream and white. */
 .vg-armed { outline: 4px solid #fff !important; outline-offset: 2px; box-shadow: 0 0 0 9px #0D47A1; animation: vgPulse 1s ease-in-out infinite; }
 @keyframes vgPulse { 50% { box-shadow: 0 0 0 14px rgba(13,71,161,.45); } }
 .vg-listen { display: inline-flex; align-items: center; justify-content: center; margin: 0 0 10px; }
@@ -20,3 +20,6 @@ ol.steps > li > .vg-listen { margin: 0 0 0 auto; }
 @media (prefers-reduced-motion: reduce) { .vg-armed { animation: none; } }
 @media (forced-colors: active) { .vg-armed { outline-color: Highlight !important; } }
 @media print { .vg-toggle { display: none !important; } }
+/* Press and hold to hear: no long-press menu or text selection on links, buttons and cards. No double-tap zoom wait. */
+a[href], button, .tile, .card { -webkit-touch-callout: none; touch-action: manipulation; }
+a[href], button, .tile { -webkit-user-select: none; user-select: none; }

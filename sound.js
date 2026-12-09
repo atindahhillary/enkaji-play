@@ -25,7 +25,8 @@ const SND = (() => {
   }
   const fx = {
     pop: () => { tone(520, 0, .12, { vol: .1, slide: 380 }); },
-    tap: () => { tone(880, 0, .06, { type: 'triangle', vol: .06 }); },
+    tap: () => {}, // button taps are silent everywhere (owner's choice, 9 Dec 2026)
+    step: () => { tone(880, 0, .06, { type: 'triangle', vol: .06 }); }, // a cow or calf taking a step in a game
     brick: () => { noise(0, .05, { vol: .08, freq: 1800, q: 3 }); tone(300, 0, .08, { type: 'square', vol: .03 }); },
     clink: () => { tone(2400, 0, .25, { type: 'sine', vol: .05 }); tone(3600, .01, .18, { vol: .03 }); },
     coin: () => { tone(1320, 0, .12, { type: 'square', vol: .035 }); tone(1980, .07, .3, { type: 'square', vol: .03 }); },

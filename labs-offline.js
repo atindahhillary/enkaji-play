@@ -190,7 +190,7 @@ function LAB_OFFLINE_MOUNT(el, lab, api) {
     let k = 3; btn.textContent = '…';
     const count = () => {
       if (!el.isConnected) return stopTimer();
-      if (k > 0) { out.textContent = k; out.classList.remove('lo-pop'); void out.offsetWidth; out.classList.add('lo-pop'); SND.play('tap'); return say(k--); }
+      if (k > 0) { out.textContent = k; restart(out, 'lo-pop'); SND.play('tap'); return say(k--); }
       stopTimer(); out.textContent = LO_SAY.go; SND.play('whoosh'); say(LO_SAY.go);
       if (C.timer !== 'watch') return reset();
       t0 = performance.now(); btn.textContent = '⏹️ Stop';

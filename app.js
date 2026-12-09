@@ -458,7 +458,7 @@ V.story.after = id => {
       auto = false; $('#playS').textContent = '↺ Again'; SND.music(false);
     } else {
       box.innerHTML = p.s(); box.setAttribute('role', 'img'); box.setAttribute('aria-label', p.en);
-      subs.textContent = p.en; subs.classList.remove('on'); void subs.offsetWidth; subs.classList.add('on');
+      subs.textContent = p.en; restart(subs, 'on');
       cap.innerHTML = `<p class="sw">${p.sw}</p>`;
     }
     $('#dots').innerHTML = s.pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');

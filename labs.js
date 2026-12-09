@@ -252,7 +252,7 @@ function simHerder(el, api) {
     for (const d of steps) {
       const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
       if (nx < 0 || ny < 0 || nx > 6 || ny > 4 || L().rocks.some(([a, b]) => a === nx && b === ny)) { bad = [nx < 0 || nx > 6 ? x : nx, ny < 0 || ny > 4 ? y : ny]; break; }
-      x = nx; y = ny; moved++; draw([x, y]); SND.play('tap'); await wait(320); if (!el.isConnected) return;
+      x = nx; y = ny; moved++; draw([x, y]); SND.play('step'); await wait(320); if (!el.isConnected) return;
     }
     const home = !bad && x === L().boma[0] && y === L().boma[1];
     busy = false;

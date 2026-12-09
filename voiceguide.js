@@ -1,17 +1,17 @@
 // Voice Guide: speaks where you are and what each thing is, for mothers and children who do not read.
-// Tap once to hear a link or button, tap again within 6 seconds to use it. Every line spoken is a fixed
+// A tap opens a link or button at once; press and hold it to hear what it is first. Every line spoken is a fixed
 // sentence below (VOICE_GUIDE_LINES, for Sanau to record) or a fixed data string such as a title or label.
 // Uses app.js globals at run time (S, save, speak, hush, esc) and sound.js (playSeq, voiceBusy).
 
 const VG_INTRO = {
-  welcome: 'Welcome to Enkaji Play. Tap a picture to hear it. Tap again to open it.',
-  home: 'This is home. Tap who is using the phone. Tap again to start.',
-  games: 'These are the games. Tap a picture to hear it. Tap again to play.',
+  welcome: 'Welcome to Enkaji Play. Tap a picture to open it. Press and hold to hear it.',
+  home: 'This is home. Tap who is using the phone to start. Press and hold to hear it.',
+  games: 'These are the games. Tap a picture to play. Press and hold to hear it.',
   mothers: 'Welcome, Mama. Tap Listen to hear each idea. Then play with your child for five minutes.',
-  activities: 'These are brick games for home. Tap a picture to hear it. Tap again to open it.',
-  stories: 'These are the stories. Tap a picture to hear it. Tap again to watch.',
-  training: 'This is training for facilitators. Tap a session to hear it. Tap again to open it.',
-  labs: 'These are the science labs. Tap a lab to hear it. Tap again to open it.',
+  activities: 'These are brick games for home. Tap a picture to open it. Press and hold to hear it.',
+  stories: 'These are the stories. Tap a picture to watch. Press and hold to hear it.',
+  training: 'This is training for facilitators. Tap a session to open it. Press and hold to hear it.',
+  labs: 'These are the science labs. Tap a lab to open it. Press and hold to hear it.',
   progress: 'These are your stars, beads and badges. Well done for playing.',
   guide: 'This is the facilitator guide. Fill in your details to get a plan for your group.',
   assistant: 'This is Plan with AI, for facilitators. Pick your choices, then tap Make a plan. It needs internet.',
@@ -28,7 +28,7 @@ const VG_LEAD = {
   lab: ['Here is a science lab.', id => LAB[id] && LAB[id].t, 'Tap Listen to hear the problem.'],
   module: ['Here is a training session.', id => (MODULES.find(m => m.id == id) || {}).t, 'Tap Listen to hear each key idea.'],
 };
-const VG_ON = 'Voice guide on. Tap once to hear. Tap again to go.', VG_OFF = 'Voice guide off.';
+const VG_ON = 'Voice guide on. Press and hold to hear a button.', VG_OFF = 'Voice guide off.';
 
 // What the guide covers, and what it leaves alone (Listen buttons, games, lab sims, forms, story controls).
 const VG_TAP = 'a[href], button.btn, button.card, [data-hear]';
@@ -37,7 +37,8 @@ const VG_SKIP = '[data-say], [data-maa], .listen, [data-maamode], [data-rec], .s
 const VG_LISTEN_ROUTES = ['training', 'module', 'activities', 'labs', 'progress', 'guide', 'team', 'bricks'];
 
 const VOICE_GUIDE = window.VOICE_GUIDE = (() => {
-  const on = () => typeof S !== 'undefined' && (S.vg ?? S.role !== 'leader');
+  // Off unless switched on: taps on the site make no sound by default (owner's choice, 9 Dec 2026).
+  const on = () => typeof S !== 'undefined' && !!S.vg;
   const clean = s => String(s || '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}️‍⃣←-⇿]/gu, ' ').replace(/\s+/g, ' ').trim();
   const labelOf = el => {
     const h = el.dataset.hear || el.getAttribute('aria-label'); if (h) return clean(h);
@@ -56,32 +57,33 @@ const VOICE_GUIDE = window.VOICE_GUIDE = (() => {
     return L ? (t ? [L[0], t, L[2]] : [VG_INTRO.notfound]) : r === 'game' ? [] : [VG_INTRO[r] || VG_INTRO.notfound];
   };
 
-  // Tap to hear, tap again to go.
-  let armed = null, armT = 0, armTimer; const ARM_MS = 6000; // long enough to hear a title and decide
-  const disarm = () => { if (armed) armed.classList.remove('vg-armed'); armed = null; clearTimeout(armTimer); };
+  // Taps go straight through. Press and hold (half a second) to hear a link or button without opening it.
+  const HOLD_MS = 450;
+  let held = null, holdT, x0 = 0, y0 = 0;
+  const disarm = () => { clearTimeout(holdT); if (held) held.classList.remove('vg-armed'); held = null; };
+  document.addEventListener('pointerdown', e => {
+    disarm();
+    if (!on() || !SND.on || e.button > 0 || e.target.closest(VG_SKIP)) return;
+    const el = e.target.closest(VG_TAP); if (!el) return;
+    x0 = e.clientX; y0 = e.clientY;
+    holdT = setTimeout(() => { const label = labelOf(el); if (!label) return; held = el; el.classList.add('vg-armed'); say([label]); }, HOLD_MS);
+  }, true);
+  document.addEventListener('pointermove', e => { if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 12) clearTimeout(holdT); }, true); // a scroll is not a hold
+  document.addEventListener('pointercancel', () => clearTimeout(holdT), true);
+  document.addEventListener('pointerup', () => clearTimeout(holdT), true);
+  // The press after a hold only listened: do not open it. Also stop the phone's long-press menu there.
+  document.addEventListener('contextmenu', e => { if (held || e.target.closest(VG_TAP) && on()) e.preventDefault(); }, true);
+  // A tap itself never speaks: only a hold does.
   document.addEventListener('click', e => {
-    if (!on() || !SND.on || e.target.closest(VG_SKIP)) return;
-    const choice = e.target.closest(VG_CHOICE);
-    if (choice) { // speak the choice once it is made, unless a game host or the page itself started talking
-      const label = labelOf(choice), t0 = talk.id;
-      if (label) setTimeout(() => { if (talk.id === t0 && !voiceBusy()) say([label]); }, 0);
-      return;
-    }
-    const el = e.target.closest(VG_TAP);
-    if (!el || e.detail === 0) return; // keyboard and screen reader activation goes straight through
-    if (armed === el && Date.now() - armT < ARM_MS) return disarm();
-    const label = labelOf(el); if (!label) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    disarm(); armed = el; armT = Date.now(); el.classList.add('vg-armed');
-    armTimer = setTimeout(disarm, ARM_MS);
-    say([label]);
+    if (held && e.target.closest(VG_TAP) === held) { e.preventDefault(); e.stopImmediatePropagation(); setTimeout(disarm, 1200); return; }
+    disarm();
   }, true);
 
   // The toggle: one button, always on screen.
   const btn = document.createElement('button');
   btn.className = 'vg-toggle'; btn.type = 'button';
   const sync = () => { btn.setAttribute('aria-pressed', on()); btn.innerHTML = `<span class="vg-ic" aria-hidden="true">${on() ? '🔊' : '🔇'}</span><span class="vg-t">Voice guide</span>`; };
-  btn.onclick = () => { S.vg = !on(); save(); sync(); disarm(); say([S.vg ? VG_ON : VG_OFF]); };
+  btn.onclick = () => { S.vg = !on(); save(); sync(); disarm(); hush(); toast(S.vg ? 'Voice guide on: press and hold a button to hear it' : 'Voice guide off'); };
   document.body.appendChild(btn);
 
   // Small Listen buttons for intro paragraphs and text cards that have none (reading pages only).

@@ -265,7 +265,7 @@ const UNPLUGGED_MOUNT = {
           st.say(`🐞 Pole! A <b>bug</b> at card ${i + 1}. Fix your cards on the floor and run again.`, [{ en: 'Pole! A bug. Fix the code and run again.' }]);
           busy = false; return;
         }
-        x = nx; y = ny; place(x, y); SND.play('tap'); await wait(450);
+        x = nx; y = ny; place(x, y); SND.play('step'); await wait(450);
       }
       if (key(x, y) === key(...goal)) {
         restart(cowEl, 'hop'); api.bump('code', 3, 'coder');

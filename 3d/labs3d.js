@@ -373,7 +373,7 @@ function herder3d(el, api) {
       calf.rotation.y = face[d]; const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
       if (nx < 0 || ny < 0 || nx > 6 || ny > 4 || L().rocks.some(([a, b]) => a === nx && b === ny)) { bad = [nx, ny]; break; }
       const from = calf.position.clone(), to = at(nx, ny).add(V3(0, .08, 0));
-      await S.tween(330, k => { calf.position.lerpVectors(from, to, k); calf.position.y = .08 + Math.sin(k * Math.PI) * .25; }); SND.play('tap');
+      await S.tween(330, k => { calf.position.lerpVectors(from, to, k); calf.position.y = .08 + Math.sin(k * Math.PI) * .25; }); SND.play('step');
       x = nx; y = ny; moved++; if (!el.isConnected) return;
     }
     const home = !bad && x === L().boma[0] && y === L().boma[1];
