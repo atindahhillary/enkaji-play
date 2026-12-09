@@ -72,6 +72,7 @@ const HOSTS = {
   naserian: () => AV('girl', 'Naserian', '#e8f5e9'),
 };
 function stage(el, host, scene, name) {
+  speak.who = host === 'naserian' ? 'child' : 'sanau'; // Naserian is voiced by the child, everyone else by Sanau
   el.innerHTML = `<div class="stage ${scene}">
     ${bgSunny()}
     <div class="hud"><span class="lvl" data-lvl></span><span data-stars class="pips"></span></div>
@@ -87,6 +88,7 @@ function stage(el, host, scene, name) {
     say(text, parts) {
       const b = q('[data-bubble] span'); if (!b) return Promise.resolve();
       b.innerHTML = text; restart(q('[data-bubble]'), 'pop'); restart(q('.host-av'), 'nod');
+      speak.who = host === 'naserian' ? 'child' : 'sanau';
       return parts ? talk(parts) : Promise.resolve();
     },
     kerri(mood) { const k = q('[data-kerri]'); if (!k) return; k.className = 'kerri'; void k.offsetWidth; k.classList.add(mood); },

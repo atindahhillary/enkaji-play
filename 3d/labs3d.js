@@ -46,7 +46,7 @@ function stage(el, { cam = [0, 3, 8], look = [0, .8, 0], spin = .7 } = {}) {
   canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true; yawGoal = Math.max(-spin, Math.min(spin, drag.yaw - dx / 220)); });
   const ticks = new Set(); let follow = null, alive = true, last = performance.now();
   const S = {
-    THREE, scene, camera, renderer, canvas, target, low,
+    THREE, scene, camera, renderer, canvas, target, low, rigs: [],
     tick: fn => { ticks.add(fn); return () => ticks.delete(fn); },
     follow: v => { follow = v; },
     wasDrag: () => drag && drag.moved,
@@ -66,6 +66,8 @@ function stage(el, { cam = [0, 3, 8], look = [0, .8, 0], spin = .7 } = {}) {
     if (!el.isConnected) { alive = false; renderer.setAnimationLoop(null); ro.disconnect(); renderer.dispose(); renderer.forceContextLoss?.(); return; }
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     for (const f of [...ticks]) f(now, dt);
+    // Talking heads (talk-anim.js sets window.enkajiTalk): the voiced character's head stretches with the clip.
+    const T = window.enkajiTalk; for (const r of S.rigs) { const k = T && T.on && T.who === r.voice ? T.amp : 0; r.head.scale.set(1 + .03 * k, 1 + .07 * k, 1); }
     if (follow) target.lerp(follow, .08);
     yaw += (yawGoal - yaw) * .12; const o = off.clone().applyAxisAngle(V3(0, 1, 0), yaw + Math.sin(now / 4000) * .03);
     camera.position.copy(target).add(o); camera.lookAt(target); renderer.render(scene, camera);
@@ -77,7 +79,7 @@ const panel = (el, html) => { const p = document.createElement('div'); p.classNa
 const pick = (p, attr, fn) => p.querySelectorAll(`[${attr}]`).forEach(b => b.onclick = () => { if (fn(b.getAttribute(attr), b) !== false) p.querySelectorAll(`[${attr}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const C = { girl: { kind: 'girl', wrap: '#1E88E5', collar: ['#FDD835', '#ffffff', '#E53935'] }, boy: { kind: 'boy', wrap: '#E53935', collar: ['#1E88E5', '#ffffff'], skin: '#6e381f' }, mama: { kind: 'woman', wrap: '#c62828', collar: ['#E53935', '#ffffff', '#1E88E5', '#FDD835'], skin: '#7f4428' } };
-function cast(S, who, x, z, ry = 0, s = 1) { const r = person(C[who]); rest(r); r.root.position.set(x, 0, z); r.root.rotation.y = ry; r.root.scale.setScalar(s); S.scene.add(r.root); return r; }
+function cast(S, who, x, z, ry = 0, s = 1) { const r = person(C[who]); rest(r); r.root.position.set(x, 0, z); r.root.rotation.y = ry; r.root.scale.setScalar(s); S.scene.add(r.root); r.voice = { girl: 'child', mama: 'sanau' }[who]; S.rigs.push(r); return r; }
 function jerrycan(s = 1) {
   const g = new THREE.Group(), y = gloss('#f2c418');
   g.add(box(.42, .52, .26, y, 0, .26, 0)); g.add(cyl(.05, .05, .09, matte('#333', .5), .12, .56, 0));

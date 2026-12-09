@@ -127,7 +127,7 @@ function speak(text, lang = 'en', onend) {
   const silent = () => { if (onend) setTimeout(onend, Math.min(4500, 900 + text.length * 45)); };
   if (window.EnkajiApp) { // Android app: native TextToSpeech (Android WebView has no Web Speech API)
     const id = 'u' + (++speak.n); speak.cb[id] = onend;
-    if (!EnkajiApp.speak(text, lang, id)) { delete speak.cb[id]; silent(); }
+    if (!EnkajiApp.speak(text, lang, id)) { delete speak.cb[id]; silent(); } else voiceEvt('start', 'tts', null);
     return;
   }
   const v = window.speechSynthesis && VOICE.pick(lang);
@@ -135,21 +135,22 @@ function speak(text, lang = 'en', onend) {
   const u = new SpeechSynthesisUtterance(text);
   u.voice = v; u.lang = v.lang;
   u.rate = .88; u.pitch = 1.05;
-  if (onend) { u.onend = onend; u.onerror = onend; }
+  u.onstart = () => voiceEvt('start', 'tts', null);
+  u.onend = u.onerror = () => { voiceEvt('end', 'tts', null); onend && onend(); };
   speechSynthesis.speak(u);
 }
 speak.n = 0; speak.cb = {};
-window.__ttsDone = id => { const f = speak.cb[id]; delete speak.cb[id]; f && f(); };
+window.__ttsDone = id => { voiceEvt('end', 'tts', null); const f = speak.cb[id]; delete speak.cb[id]; f && f(); };
 // Speak a Maa word: Mama's own recording if there is one, otherwise the Swahili voice.
 // Maa is only ever spoken by a real voice: Mama's own recording, else Sanau's. Never a computer voice.
 // hush(): a tap on any Listen button cancels whatever the game was saying, so the two never overlap.
 const hush = () => { if (typeof talk === 'function') talk.id = (talk.id || 0) + 1; stopSpeech(); };
 function sayMaa(k) { hush(); REC.play('maa-' + k).then(a => a || playSanau(k)); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-maa]'); if (b) sayMaa(b.dataset.maa); });
-const listenBtn = (text, lang = 'en', label = '🔊 Listen') => `<button class="listen" data-say="${esc(text)}" data-lang="${lang}">${label}</button>`;
+const listenBtn = (text, lang = 'en', label = '🔊 Listen', who = '') => `<button class="listen" data-say="${esc(text)}" data-lang="${lang}"${who ? ` data-who="${who}"` : ''}>${label}</button>`;
 // Delegated instead of inline onclick= so the site runs under a CSP without 'unsafe-inline' scripts.
 document.addEventListener('click', e => { if (e.target.closest('[data-print]')) print(); else if (e.target.closest('[data-voiceset]')) EnkajiApp.openVoiceSettings(); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { hush(); speak(b.dataset.say, b.dataset.lang); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { hush(); speak.who = b.dataset.who || 'sanau'; speak(b.dataset.say, b.dataset.lang); } });
 
 // ---------- Shared bits ----------
 // Each game wears one brick colour. c = button colour dark enough for white text (AA).
@@ -314,7 +315,7 @@ V.home = () => {
   const d = today(), pick = ACTIVITIES[new Date().getDate() % ACTIVITIES.length];
   // Goal: one screen game AND one real brick activity a day (screens are a treat, bricks are the teacher).
   const g1 = (S.played[d] || []).length > 0, g2 = (S.doneOn || {})[d] > 0, gn = g1 + g2;
-  const role = (r, href, av, t, say) => `<a class="card role ${S.role === r ? 'on' : ''}" href="${href}" data-role="${r}">${av}<b>${t}</b>${listenBtn(say, 'en', '🔊')}</a>`;
+  const role = (r, href, av, t, say) => `<a class="card role ${S.role === r ? 'on' : ''}" href="${href}" data-role="${r}">${av}<b>${t}</b>${listenBtn(say, 'en', '🔊', r === 'child' ? 'child' : '')}</a>`;
   return `
 
   <section class="who"><h2>Who is using the phone?</h2>
@@ -934,6 +935,7 @@ V.notfound = () => `<h1>Page not found</h1><a class="btn" href="#/home">Go home<
 
 // ---------- Router ----------
 function render() {
+  speak.who = 'sanau'; // each page starts with Sanau; Naserian's games switch to the child's voice
   stopSpeech(); SND.music(false);
   // New visitors land on the welcome page; returning visitors go straight to Home.
   let [, r = 'home', arg] = (location.hash || (S.seen ? '#/home' : '#/welcome')).split('/');

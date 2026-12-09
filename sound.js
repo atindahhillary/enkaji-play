@@ -125,9 +125,18 @@ const REC = (() => {
 // ---------- One voice channel ----------
 // Only one voice ever speaks: starting any clip or phone speech stops whatever was speaking before.
 let voiceAudio = null;
+// Tells the talking animation (talk-anim.js) when a voice starts and stops.
+const voiceEvt = (state, who, audio) => dispatchEvent(new CustomEvent('enkaji:voice', { detail: { state, who, audio } }));
+const VOICE_KEY_WHO = k => /^c_/.test(k) ? 'child' : 'sanau';
+function newVoice(src, who) {
+  const a = voiceAudio = new Audio(src);
+  a.addEventListener('playing', () => voiceEvt('start', who, a));
+  ['ended', 'pause', 'error'].forEach(t => a.addEventListener(t, () => voiceEvt('end', who, a)));
+  return a;
+}
 function playVoice(src) {
   stopSpeech();
-  const a = voiceAudio = new Audio(src);
+  const a = newVoice(src, 'sanau');
   return a.play().then(() => a, () => { if (voiceAudio === a) voiceAudio = null; return false; });
 }
 function voiceBusy() {
@@ -153,14 +162,23 @@ function lineKey(text) {
   }
   return k && SANAU_LINES.has(k) ? k : null;
 }
-// Plays Sanau's clip for this text if recorded. Returns true if it is playing.
+// The recorded clip for this exact text from Sanau or the child (voice/clips.js), by who is speaking now.
+// speak.who is 'child' while Naserian hosts a game or a child's line is tapped, else 'sanau'.
+function clipKey(text) {
+  if (typeof VOICE_CLIPS === 'undefined') return null;
+  const ks = [VOICE_CLIPS[speak.who === 'child' ? 'child' : 'sanau'][text]].filter(Boolean);
+  // Maa mode: only a Maa take will do.
+  return (window.MAA_MODE ? ks.map(k => VOICE_CLIPS.maa[k]).find(Boolean) : ks[0]) || null;
+}
+// Plays Sanau's (or the child's) clip for this text if recorded. Returns true if it is playing.
 function playLine(text, onend, retry) {
-  const k = lineKey(text); if (!k || !SND.on) return false;
+  // The speaker's own take, then Sanau's older clips. (Joined lines below may borrow the other speaker's take.)
+  const k = clipKey(text) || lineKey(text); if (!k || !SND.on) return false;
   stopSpeech();
-  const a = voiceAudio = new Audio(`voice/${k}.mp3`);
+  const a = newVoice(`voice/${k}.mp3`, VOICE_KEY_WHO(k));
   let done = false; const fin = () => { if (!done) { done = true; onend && onend(); } };
   // A missing or broken clip falls back to the phone voice (and is not tried again).
-  const fail = () => { if (done) return; done = true; SANAU_LINES.delete(k); retry ? retry() : onend && onend(); };
+  const fail = () => { if (done) return; done = true; SANAU_LINES.delete(k); if (typeof VOICE_CLIPS !== 'undefined') { VOICE_CLIPS.drop(k); } retry ? retry() : onend && onend(); };
   a.onended = fin; a.onerror = fail; a.play().catch(fail);
   return true;
 }
@@ -168,7 +186,7 @@ function playLine(text, onend, retry) {
 // ---------- Joined lines: a changing sentence spoken from Sanau's recorded pieces ----------
 // "Mama needs 34 sticks for the fire." -> mama needs | thirty | four | sticks for the fire. Longest recorded piece wins.
 // Returns the clip keys, or null when any part is not recorded yet (the phone voice is used instead).
-let PIECES = null;
+let PIECES = null; const CPIECES = {};
 const EN_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 // 345 -> three hundred and forty five (British/Kenyan "and"). Up to 999, enough for the labs (500 cm).
@@ -183,12 +201,19 @@ function composeKeys(text) {
     VOICE_SCRIPT.forEach(p => p.lines.forEach(([k, t]) => add(t, k)));
     VOICE_SCRIPT2.forEach(p => p.lines.forEach(t => add(t, VOICE_KEY2(t))));
   }
-  if (!PIECES.size) return null;
+  // Which take fills a piece: the speaker's own, then Sanau's older clips, then the other speaker's.
+  const who = speak.who === 'child' ? 'child' : 'sanau';
+  if (typeof VOICE_CLIPS !== 'undefined' && !CPIECES[who]) {
+    const m = w2 => new Map(Object.entries(VOICE_CLIPS[w2]).map(([t, k]) => [VOICE_WORDS(t).join(' '), k]));
+    CPIECES[who] = new Map([...m(who === 'child' ? 'sanau' : 'child'), ...PIECES, ...m(who)]);
+  }
+  const P = CPIECES[who] || PIECES;
+  if (!P.size) return null;
   const w = VOICE_WORDS(text).flatMap(x => /^\d+$/.test(x) ? numWords(+x) : [x]);
   const keys = [];
   for (let i = 0; i < w.length;) {
     let hit = 0;
-    for (let n = Math.min(12, w.length - i); n > 0 && !hit; n--) { const k = PIECES.get(w.slice(i, i + n).join(' ')); if (k) { keys.push(k); hit = n; } }
+    for (let n = Math.min(12, w.length - i); n > 0 && !hit; n--) { const k = P.get(w.slice(i, i + n).join(' ')); if (k) { keys.push(k); hit = n; } }
     if (!hit) return null;
     i += hit;
   }
@@ -200,7 +225,7 @@ function playSeq(keys, onend) {
   const next = () => {
     if (gen !== playSeq.gen) return;
     if (i >= keys.length) { voiceAudio = null; onend && onend(); return; }
-    const a = voiceAudio = new Audio(`voice/${keys[i++]}.mp3`);
+    const k = keys[i++], a = newVoice(`voice/${k}.mp3`, VOICE_KEY_WHO(k));
     a.onended = next; a.onerror = next; a.play().catch(next);
   };
   next(); return true;
