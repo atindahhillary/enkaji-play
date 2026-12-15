@@ -520,3 +520,7 @@ img.cow3d { object-fit: contain; }
    'auto' remembers each card's real height once seen, so scrolling does not jump. */
 #view .grid > * { content-visibility: auto; contain-intrinsic-size: auto 280px; }
 @media print { #view .grid > * { content-visibility: visible; } }
+
+/* Anonymous usage: the one-time ask on Home and the switch on Progress */
+.share-ask, .share-set { border-left: 6px solid var(--b); margin: 0 0 16px; }
+.share-set { margin-top: 16px; }

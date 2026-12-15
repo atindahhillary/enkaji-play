@@ -1,6 +1,13 @@
 {
   "headers": [
     {
+      "source": "/admin(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
@@ -37,6 +44,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" },
     {
       "source": "/get",
       "destination": "/get.html"

@@ -293,7 +293,7 @@ V.home = () => {
   const g1 = (S.played[d] || []).length > 0, g2 = (S.doneOn || {})[d] > 0, gn = g1 + g2;
   const role = (r, href, av, t, say) => `<a class="card role ${S.role === r ? 'on' : ''}" href="${href}" data-role="${r}">${av}<b>${t}</b>${listenBtn(say, 'en', '🔊', r === 'child' ? 'child' : '')}</a>`;
   return `
-
+  ${shareCard()}
   <section class="who"><h2>Who is using the phone?</h2>
     <div class="roles">
       ${role('child', '#/games', AV('girl', 'A child', '#e1f5fe'), 'A child', 'I want to play! Let us go to the games!')}
@@ -895,6 +895,9 @@ V.progress = () => {
   <div class="sec"><h2>Activities done</h2></div>
   <div class="card">${done.length ? done.map(id => `<div class="phrase"><a href="#/activity/${id}">${ACT[id].t}</a><span>${'⭐'.repeat(Math.min(S.done[id], 5))}</span></div>`).join('') : '<p class="mute" style="margin:0">None yet. Try Today\'s Brick Challenge on the Home page!</p>'}</div>
   <p class="small mute" style="margin-top:16px">Progress is saved on this phone only. Many children share one phone? These are family stars: count them together at the end of the week.</p>
+  <div class="card share-set"><b>📊 Anonymous play counts</b> <span class="pill">${S.share ? 'Sharing' : 'Not sharing'}</span>
+    <p class="small mute" style="margin:6px 0 10px">Games played and levels reached help us improve Enkaji Play. No names, no voices, no photos.</p>
+    <button class="btn alt" data-share="${S.share ? 0 : 1}">${S.share ? 'Stop sharing' : 'Share anonymous counts'}</button></div>
   <button class="btn alt" id="reset">Start again</button>`;
 };
 V.progress.after = () => { $('#reset').onclick = () => { if (confirm('Clear all stars and badges on this device?')) { S = { ...DEF }; save(); render(); } }; };
@@ -907,6 +910,38 @@ function canSay(text, who = 'sanau') {
   try { return !!(clipKey(text) || lineKey(text) || (!window.MAA_MODE && composeKeys(text))); } finally { speak.who = w; }
 }
 const hideSilentListens = (root = document) => root.querySelectorAll('[data-say]').forEach(b => { b.hidden = !canSay(b.dataset.say, b.dataset.who || 'sanau'); });
+
+// ---------- Anonymous usage (only if this phone said yes) ----------
+// Sends play counts under a random id to api/usage.js for the admin dashboard. Never the child's name,
+// recordings, photos or anything typed. Off until someone taps "Yes, share"; one tap turns it off again.
+const USAGE_URL = location.host === 'appassets.androidplatform.net' ? 'https://enkaji-play.vercel.app/api/usage' : '/api/usage';
+function usageRecord() {
+  S.uid = S.uid || [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const days = Object.keys(S.played).sort(), games = {};
+  for (const g of GAMES) {
+    const d = days.filter(k => S.played[k].includes(g.id)).length, w = [1, 2, 3].map(t => (S.tw || {})[g.id + t] || 0);
+    if (d || w.some(Boolean)) games[g.id] = { d, t: (S.tiers || {})[g.id] || 0, w };
+  }
+  const M = S.mfai, skills = M ? Object.fromEntries(Object.keys(M.th || {}).map(s => [s, { th: M.th[s], n: (M.n || {})[s] || 0 }])) : {};
+  return { id: S.uid, plat: window.EnkajiApp ? 'android' : isIOS ? 'ios' : 'web', role: S.role || '', level: S.guide?.level || '', maa: !!S.maa,
+    stars: S.stars, badges: S.badges.length, acts: Object.keys(S.done).length, labs: Object.values(S.labs || {}).filter(l => l.rows.length).length,
+    days: [...new Set([...S.days, ...days])].sort().slice(-90), games, skills };
+}
+function syncUsage(force) {
+  if (S.share !== true || !navigator.onLine) return;
+  if (!force && Date.now() - (S.sentAt || 0) < 10 * 60e3) return; // at most every 10 minutes
+  S.sentAt = Date.now(); save();
+  fetch(USAGE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(usageRecord()), keepalive: true }).catch(() => {});
+}
+const shareCard = () => S.share === undefined ? `<div class="card share-ask"><b>📊 Help us improve Enkaji Play?</b>
+  <p class="small" style="margin:6px 0 10px">Share anonymous play counts: which games are played and levels reached. <b>No names, no voices, no photos.</b> You can turn it off on the Progress page.</p>
+  <div class="row"><button class="btn" data-share="1">Yes, share</button><button class="btn alt" data-share="0">No thanks</button></div></div>` : '';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-share]'); if (!b) return;
+  S.share = b.dataset.share === '1'; save(); toast(S.share ? 'Thank you! Sharing anonymous play counts.' : 'Not sharing. Everything stays on this phone.');
+  syncUsage(true); render();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncUsage(); });
 
 // ---------- Router ----------
 function render() {
@@ -963,6 +998,7 @@ syncInstall();
 
 updateLamb();
 render();
+setTimeout(syncUsage, 4000); // send counts a moment after opening, if this phone said yes
 REC.ready.then(() => location.hash.includes('mothers') && render());
 const sndBtn = $('#sndBtn'), sndIcon = () => { sndBtn.textContent = SND.on ? '🔊' : '🔇'; sndBtn.setAttribute('aria-pressed', SND.on); };
 sndIcon(); sndBtn.onclick = () => { SND.toggle(); sndIcon(); toast(SND.on ? 'Sound on' : 'Sound off'); };

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Enkaji Play · Admin</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<aside class="side">
+  <div class="logo"><span aria-hidden="true">🧱</span> Enkaji Admin</div>
+  <nav aria-label="Dashboard sections">
+    <a href="#top">🏠 Overview</a><a href="#games">🎮 Games</a><a href="#skills">🧠 Skills</a><a href="#users">👥 Users</a><a href="#recs">💡 Recommendations</a>
+  </nav>
+  <div class="side-note">Anonymous counts from phones that said yes. No names, voices or photos are ever collected.</div>
+  <a class="side-site" href="./">↗ Open the site</a>
+</aside>
+<main id="top">
+  <form id="login" class="card login">
+    <h1>Admin dashboard</h1>
+    <p class="mute">Site usage, games, every phone's progress and recommendations.</p>
+    <label>Admin password<input type="password" name="pw" autocomplete="current-password" required minlength="12"></label>
+    <button class="btn">Open dashboard</button>
+    <p class="err" role="alert" id="err"></p>
+  </form>
+  <div id="dash" hidden></div>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>
