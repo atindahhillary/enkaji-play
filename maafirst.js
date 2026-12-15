@@ -76,9 +76,10 @@ const MF_MAKERS = {
   alive: { skill: 'mind', all: () => [{ not: false, k: 2, d: -1.6 }, { not: false, k: 3, d: -0.9 }] }, // shortcut: "which is NOT alive" waits for a Maa recording of the question
 };
 // Which kind comes next: the least-practised skill lately, never the same kind three times running.
-function mfNext(M, recent) {
+function mfNext(M, recent, only) {
   const last6 = recent.slice(-6), skillOf = k => MF_MAKERS[k].skill;
-  const kinds = Object.keys(MF_MAKERS).filter(k => !(recent.length >= 2 && recent.slice(-2).every(x => x === k)));
+  const pool = only && only.length ? only : Object.keys(MF_MAKERS);
+  const fresh = pool.filter(k => !(recent.length >= 2 && recent.slice(-2).every(x => x === k))), kinds = fresh.length ? fresh : pool;
   const sc = Object.fromEntries(kinds.map(k => [k, last6.filter(x => skillOf(x) === skillOf(k)).length + Math.random() * 0.9]));
   const kind = kinds.sort((a, b) => sc[a] - sc[b])[0], skill = skillOf(kind);
   const want = M.th[skill] - Math.log(MF_TARGET / (1 - MF_TARGET)); // the difficulty that gives a 75% chance
@@ -111,10 +112,16 @@ const mfNumBridge = n => {
 };
 const mfThingBtn = (k, extra = '') => `<button class="mf-pic pop" data-pick="${k}" aria-label="${esc(MAA[k].w)}, ${MAA[k].en}${extra}">${MF_THINGS[k].img()}</button>`;
 
-// ---------- the phone game ----------
-GAME_MOUNT.maafirst = function (el, api) {
-  const st = stage(el, 'mama', 's-home', 'Yeyo (Mama)'), M = mfModel(api.tier || 1), recent = [];
-  let busy = false, first = true, t0 = 0, streak = 0, cur = null;
+// ---------- the adaptive round: one component any page can drop in ----------
+// MAA_FIRST.mount(el, { tier, kinds, skills, rounds, api, onAnswer }):
+//   kinds  - which question makers to use (default all); skills - or limit by skill ('num', 'calc', 'mind')
+//   rounds - stop after this many and offer "more" (default: endless); api - the game page's {star, bump, played}
+//   onAnswer(M) - called after each first try, e.g. to refresh a skills panel on the same page
+// Returns { stop }. The model lives in S.mfai {th, n, log}; the admin dashboard reads th and n.
+function mfMount(el, o = {}) {
+  const api = { star() {}, bump() {}, played() {}, ...o.api }, only = (o.kinds || Object.keys(MF_MAKERS)).filter(k => MF_MAKERS[k] && (!o.skills || o.skills.includes(MF_MAKERS[k].skill)));
+  const st = stage(el, 'mama', 's-home', 'Yeyo (Mama)'), M = mfModel(o.tier || 1), recent = [];
+  let busy = false, first = true, t0 = 0, streak = 0, cur = null, played = 0;
   el.querySelector('.stage').classList.add('mf-stage');
   const hud = () => { const b = mfBand(M.th[cur.skill]); st.hud(`${b[2]} ${MF_SKILL[cur.skill].t}: ${b[1]}`, ''); };
   const know = keys => { const s = el.querySelector('[data-know]'); if (s) s.innerHTML = keys ? mfStrip(keys) : ''; };
@@ -139,12 +146,12 @@ GAME_MOUNT.maafirst = function (el, api) {
   function answer(btn, ok, right, again) {
     if (busy) return false;
     if (!ok) {
-      if (first) mfLearn(M, cur, false, performance.now() - t0);
+      if (first) { mfLearn(M, cur, false, performance.now() - t0); o.onAnswer?.(M); }
       first = false; streak = 0; restart(btn, 'wiggle'); btn.disabled = true; SND.play('no'); st.kerri('think');
       if (right) right.classList.add('u-hint'); if (again) again(); return false;
     }
     busy = true; const before = MF_BANDS.indexOf(mfBand(M.th[cur.skill]));
-    if (first) mfLearn(M, cur, true, performance.now() - t0);
+    if (first) { mfLearn(M, cur, true, performance.now() - t0); o.onAnswer?.(M); }
     streak = first ? streak + 1 : 0;
     btn.classList.add('u-right'); burstAt(btn); restart(btn, 'hop'); SND.play('cheer'); st.kerri('happy'); st.win();
     api.star(1); api.played(); api.bump('maafirst', 10, 'maafirst');
@@ -153,7 +160,9 @@ GAME_MOUNT.maafirst = function (el, api) {
     hud(); return true;
   }
   function next() {
-    hush(); document.querySelector('.win-dance')?.remove(); cur = mfNext(M, recent); recent.push(cur.kind); first = true; busy = true; hud();
+    hush(); document.querySelector('.win-dance')?.remove();
+    if (o.rounds && played >= o.rounds) return done();
+    played++; cur = mfNext(M, recent, only); recent.push(cur.kind); first = true; busy = true; hud();
     ({ find, count, compare, add: calc, sub: calc, memory, alive })[cur.kind](cur.q);
   }
 
@@ -276,27 +285,39 @@ GAME_MOUNT.maafirst = function (el, api) {
       ctlNext();
     });
   }
+  // A short round ends with the skills and a choice to play on.
+  function done() {
+    played = 0; st.hud('⭐', ''); st.kerri('happy');
+    st.arena.innerHTML = `<div class="mf-done">${mfPanel(M)}<div class="row center"><button class="btn big" data-more>▶ ${o.rounds} more</button><a class="btn alt" href="#/game/maafirst">All of Maa First</a></div></div>`;
+    st.say('<b>Sidai oleng!</b> Here is what the game sees so far.', [{ maa: 'good' }]);
+    el.querySelector('[data-more]').onclick = () => { SND.play('tap'); next(); };
+  }
   next();
-};
+  return { stop: () => { hush(); el.innerHTML = ''; } };
+}
+GAME_MOUNT.maafirst = (el, api) => mfMount(el, { tier: api.tier, api });
 
 // ---------- Mama's view: what the model thinks the child can do ----------
-function mfReport(el, M) {
-  hush();
+function mfPanel(M = S.mfai) {
+  if (!M) return '<p class="mute">Play Maa First to see your child\'s numbers, adding and memory here.</p>';
   const log = M.log || [], last = log.slice(-10), acc = last.filter(x => x.ok).length;
   const pct = th => Math.round(100 * Math.max(0.04, Math.min(1, (th + 3) / 7)));
   const known = NUMBERS.filter(w => S.mf?.['n' + w.n]?.known).map(w => w.maa);
   const mem = log.filter(x => x.k === 'memory' && x.ok).map(x => x.len);
   const avg = last.length ? Math.max(1, Math.round(last.reduce((s, x) => s + x.ms, 0) / last.length / 1000)) : 0;
-  const dlg = document.createElement('dialog'); dlg.className = 'mf-report';
-  dlg.setAttribute('aria-labelledby', 'mfRepT');
-  dlg.innerHTML = `<div class="mf-rep-top"><h2 id="mfRepT" tabindex="-1">📊 How my child is doing</h2><button class="mf-x" data-close aria-label="Close">✕</button></div>
-    <p class="small mute">The game learns from every first try and picks the next question so your child gets about three in four right. All of this stays on this phone only.</p>
+  return `<div class="mf-panel"><p class="small mute">The game learns from every first try and picks the next question so your child gets about three in four right. All of this stays on this phone only.</p>
     ${Object.entries(MF_SKILL).map(([s, k]) => { const b = mfBand(M.th[s]); return `<div class="mf-skill"><div><b>${k.icon} ${k.t}</b> <span class="pill">${b[2]} ${b[1]}</span></div>
       <div class="mf-bar" role="img" aria-label="${k.t}: ${b[1]}"><i style="width:${pct(M.th[s])}%"></i></div><p class="small mute">${k.what} ${M.n[s] ? `${M.n[s]} answers so far.` : 'Not played yet.'}</p></div>`; }).join('')}
     <p><b>Last 10 answers:</b> ${last.length ? `${acc} of ${last.length} right first time (${'●'.repeat(acc)}${'○'.repeat(last.length - acc)}), about ${avg} ${avg === 1 ? "second" : "seconds"} each` : 'none yet'}${mem.length ? `. <b>Remembers</b> up to ${Math.max(...mem)} things in order` : ''}.</p>
     <p><b>Numbers your child is getting in Maa:</b> ${known.length ? known.map(esc).join(', ') : 'keep playing'}</p>
-    <p class="small mute">This is a guide from a game, not a test. Talk about the same ideas in Maa at home: count cows, compare cups, name animals.</p>
-    <div class="row center"><button class="btn" data-close>OK</button></div>`;
+    <p class="small mute">This is a guide from a game, not a test. Talk about the same ideas in Maa at home: count cows, compare cups, name animals.</p></div>`;
+}
+function mfReport(el, M) {
+  hush();
+  const dlg = document.createElement('dialog'); dlg.className = 'mf-report';
+  dlg.setAttribute('aria-labelledby', 'mfRepT');
+  dlg.innerHTML = `<div class="mf-rep-top"><h2 id="mfRepT" tabindex="-1">📊 How my child is doing</h2><button class="mf-x" data-close aria-label="Close">✕</button></div>
+    ${mfPanel(M)}<div class="row center"><button class="btn" data-close>OK</button></div>`;
   el.appendChild(dlg);
   dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close());
   dlg.addEventListener('close', () => dlg.remove()); dlg.showModal(); dlg.querySelector('h2').focus();
@@ -340,3 +361,6 @@ UNPLUGGED_MOUNT.maafirst = function (el, api) {
 // Hear a Sanau sentence clip from a bridge card (data-mfclip). Delegated: the site runs under a strict CSP.
 document.addEventListener('click', e => { const b = e.target.closest('[data-mfclip]'); if (b) { hush(); talk([{ clip: b.dataset.mfclip }]); } });
 TILE_ART.maafirst = () => '<span class="mf-tile" aria-hidden="true"><img class="p3d" src="assets/pic-cup.webp" alt="" decoding="async"><b>Nabo · Are · Uni</b></span>';
+
+// The component other pages use: the adaptive round, the Maa to school-words bridge cards, and the skills panel.
+const MAA_FIRST = { mount: mfMount, panel: mfPanel, report: (el = document.body) => mfReport(el, mfModel(1)), bridge: mfBridge, numberBridge: mfNumBridge, skills: MF_SKILL, kinds: Object.keys(MF_MAKERS) };

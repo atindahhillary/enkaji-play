@@ -467,6 +467,9 @@ V.mothers = () => {
   <div class="sec"><h2>🤱🏾 Play together on the phone</h2>${listenBtn('Play together on the phone. Sit with your child. Sort the harvest, milk the cow, and play the drum. Then play the same game with real beans, cups and a tin drum.', 'en', '🔊')}</div>
   <p class="mute" style="margin-top:-6px">Sit with your child. Every game speaks, so no reading is needed. Then play the same game with real beans, cups and a tin drum.</p>
   <div class="grid g5">${GAMES.filter(g => g.mama).map(tile).join('')}</div>
+  <div class="sec"><h2>🗣️ Maa First: 5 quick questions</h2></div>
+  <p class="mute" style="margin-top:-6px">Numbers, adding and memory, asked in Maa first. The game finds your child's level as you play.</p>
+  <div class="card mf-embed" id="mfMama"></div>
   <div class="sec"><h2>Play while you work</h2></div>
   <div class="grid g3">${MOMENTS.map(m => `<div class="card"><div class="row" style="justify-content:space-between"><span style="font-size:2.2rem">${m.icon}</span>${listenBtn(m.t + '. ' + m.p)}</div><h3>${m.t}</h3><p class="mute" style="margin:0">${m.p}</p></div>`).join('')}</div>
   <div class="sec"><h2>Choose your child</h2>${listenBtn('Choose your child. Little One is three to five years. School Starter is six to eight years.', 'en', '🔊')}</div>
@@ -486,6 +489,9 @@ V.mothers = () => {
 };
 V.mothers.track = 'little';
 V.mothers.after = () => {
+  // The same adaptive game as a short round; it starts on a tap so the page opens quietly.
+  const mf = $('#mfMama'); mf.innerHTML = '<div class="row center" style="padding:18px"><button class="btn big" data-mfstart>▶ Play 5 questions</button></div>';
+  mf.querySelector('[data-mfstart]').onclick = () => MAA_FIRST.mount(mf, { rounds: 5, api: { star, bump, played() {} } });
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { V.mothers.track = b.dataset.t; render(); });
   document.querySelectorAll('[data-rec]').forEach(b => b.onclick = async () => {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This phone cannot record. Try Chrome.');
@@ -894,6 +900,8 @@ V.progress = () => {
   <div class="sec"><h2>Badges</h2></div>
   ${S.badges.length ? '' : `<div class="card center empty">${lambSVG()}<h3>No badges yet</h3><p class="mute">Play a game or a brick challenge to earn your first one.</p><a class="btn" href="#/games">Let's play</a></div>`}
   <div class="grid g5" style="margin-top:12px">${BADGES.filter(b => !b.fac).map(b => `<div class="card badge ${S.badges.includes(b.id) ? '' : 'lock'}"><div class="i">${b.icon}</div><b>${b.t}</b><div class="small mute">${b.how}</div></div>`).join('')}</div>
+  <div class="sec"><h2>📊 How my child is doing in Maa First</h2></div>
+  <div class="card">${MAA_FIRST.panel()}</div>
   <div class="sec"><h2>Activities done</h2></div>
   <div class="card">${done.length ? done.map(id => `<div class="phrase"><a href="#/activity/${id}">${ACT[id].t}</a><span>${'⭐'.repeat(Math.min(S.done[id], 5))}</span></div>`).join('') : '<p class="mute" style="margin:0">None yet. Try Today\'s Brick Challenge on the Home page!</p>'}</div>
   <p class="small mute" style="margin-top:16px">Progress is saved on this phone only. Many children share one phone? These are family stars: count them together at the end of the week.</p>
