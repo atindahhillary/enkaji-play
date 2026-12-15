@@ -91,6 +91,7 @@ const CBE = {
   letters: 'PP2-Grade 1 English Language Activities: letter-sound recognition',
   herd: 'Grade 1-2 Mathematical Activities: addition and subtraction within 10, then 20',
   firewood: 'Grade 2-3 Mathematical Activities: place value (tens and ones)',
+  maafirst: 'Supports PP1-Grade 1 Mathematical and Environmental Activities in the language of the catchment area first (numbers, adding and taking away, more and less, living things (animals) and non-living things, memory), then the Kiswahili and English words',
 };
 function playedGame(id) { const d = today(); S.played[d] = [...new Set([...(S.played[d] || []), id])]; save(); }
 function bump(key, need, badgeId) { S.count[key] = (S.count[key] || 0) + 1; if (S.count[key] >= need) badge(badgeId); save(); return S.count[key]; }
@@ -143,6 +144,7 @@ const GAMES = [
   { id: 'letters', t: 'Letter Sounds', k: 'sky', c: '#01579B', d: 'Which picture starts with...?' },
   { id: 'herd', t: 'The Herd Comes and Goes', k: 'o', c: '#B34700', d: 'Add and take away' },
   { id: 'firewood', t: "Mama's Firewood", k: 'y', c: '#6B5200', d: 'Tens and ones' },
+  { id: 'maafirst', t: 'Maa First', k: 'g', c: '#1B5E20', d: 'Maths and science in Mama\'s language' },
   { id: 'harvest', t: 'Sort the Harvest', k: 'g', c: '#1B5E20', d: 'Beans, maize, stones', mama: true },
   { id: 'milk', t: 'Milking Time', k: 'sky', c: '#01579B', d: 'Fill the cups, then stop', mama: true },
   { id: 'drum', t: 'Drum Echo', k: 'r', c: '#B71C1C', d: 'Listen and play it back', mama: true },

@@ -18,7 +18,7 @@
 .u-judge button:active { transform: translateY(4px); box-shadow: none; }
 
 .u-choices button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; }
-.u-choices button.u-right { border-color: #1B5E20; background: #e8f5e9; }
+.u-choices button.u-right, .mf-groups .u-right, .mf-pics .u-right, .big-cups .u-right, .mf-nums .u-right { border-color: #1B5E20; background: #e8f5e9; }
 .u-dots { font-style: normal; font-size: .62rem; letter-spacing: 1px; color: #B34700; max-width: 76px; line-height: 1.1; word-break: break-all; }
 .u-syl { font-size: 1.6rem; }
 .u-pics button { width: 112px; padding: 8px; font-size: .95rem; }
@@ -60,10 +60,10 @@
 /* Safety cue at Gather, the right answer glowing after two misses, Milking Time's target, bigger small buttons */
 .u-safe { display: flex; align-items: center; gap: 10px; max-width: 420px; margin: 0 auto 12px; padding: 8px 12px; border-radius: 14px; background: #fff3d6; border: 2px solid #B34700; color: #5a2a00; font-size: .95rem; line-height: 1.3; }
 .u-safe span { font-size: 1.8rem; white-space: nowrap; }
-.u-choices button.u-hint { border-color: #1B5E20; animation: uHint 1s ease-in-out infinite; }
+.u-choices button.u-hint, .mf-groups .u-hint, .mf-pics .u-hint, .big-cups .u-hint, .mf-nums .u-hint { border-color: #1B5E20; animation: uHint 1s ease-in-out infinite; }
 .u-choices button:disabled { opacity: .45; }
 @keyframes uHint { 50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(27,94,32,.35); } }
 .u-need { text-align: center; font-size: 2rem; font-weight: 900; } .u-need .u-dots { display: block; margin: 0 auto; font-size: .8rem; max-width: none; }
 .milk-scene .cup { min-width: 48px; min-height: 52px; }
 .stage [data-again] { min-height: 52px; }
-@media (prefers-reduced-motion: reduce) { .u-choices button.u-hint { animation: none; box-shadow: 0 0 0 6px rgba(27,94,32,.35); } }
+@media (prefers-reduced-motion: reduce) { .u-choices button.u-hint, .mf-groups .u-hint, .mf-pics .u-hint, .big-cups .u-hint, .mf-nums .u-hint { animation: none; box-shadow: 0 0 0 6px rgba(27,94,32,.35); } }

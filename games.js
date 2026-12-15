@@ -40,7 +40,7 @@ function flyTo(node, target, { dur = 520, lift = 90, endScale = .7 } = {}) {
   return anim.finished.then(() => g.remove(), () => g.remove());
 }
 
-// Talk in sequence: [{maa:'look'}, {en:'...'}, {sw:'...'}]. Maa plays Mama's recording if one exists.
+// Talk in sequence: [{maa:'look'}, {en:'...'}, {sw:'...'}, {clip:'sn_..._maa'}]. Maa plays Mama's recording if one exists.
 async function talk(parts) {
   if (talk.lead) { parts = [{ en: talk.lead }, ...parts]; talk.lead = null; } // a level or mode just chosen (voice guide)
   const id = talk.id = (talk.id || 0) + 1;
@@ -61,6 +61,10 @@ async function talk(parts) {
       const done = () => { clearTimeout(t); clearInterval(iv); res(); };
       if (p.maa) {
         REC.play('maa-' + p.maa).then(a => a || playSanau(p.maa)).then(a => { if (a) { a.onended = done; a.onerror = done; } else done(); });
+      } else if (p.clip) {
+        // One of Sanau's sentence clips by key (Maa First plays her Maa takes whatever the Maa switch says).
+        if (!SND.on) return done();
+        playVoice(`voice/${p.clip}.mp3`).then(a => { if (a) { a.onended = done; a.onerror = done; } else done(); });
       } else speak(p.sw || p.en, p.sw ? 'sw' : 'en', done);
     });
   }
