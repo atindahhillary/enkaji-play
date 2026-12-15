@@ -1,6 +1,8 @@
-// Enkaji Play admin dashboard: reads anonymous counts from api/usage.js (password checked on the server)
-// and turns them into usage, game, skill and per-phone views plus recommendations. Nothing is stored here:
-// the password lives in memory for this tab only.
+// Enkaji Play admin dashboard, a component of the site: app.js loads this file only when someone opens #/admin
+// and calls ADMIN.mount(el). It reads anonymous counts from api/usage.js (password checked on the server) and turns
+// them into usage, game, skill and per-phone views plus recommendations. The password lives in memory only.
+// Wrapped so its names never clash with app.js globals.
+(() => {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GAMES = { copy: 'Copy the Model', cattle: 'Count the Cattle', beads: 'Bead Patterns', colour: 'Colour Hunt', market: "Ruth's Market", code: 'Code the Cow',
@@ -15,15 +17,25 @@ const COLORS = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#29B6F6'
 const DAY = 864e5, dstr = t => new Date(t).toISOString().slice(0, 10), ago = d => Math.round((Date.now() - Date.parse(d)) / DAY);
 let PW = '', DATA = null, SORT = { k: 'last', dir: -1 };
 
-$('#login').addEventListener('submit', async e => {
-  e.preventDefault(); PW = e.target.pw.value; $('#err').textContent = '';
-  const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Opening…';
-  try { await load(); $('#login').hidden = true; $('#dash').hidden = false; }
-  catch (x) { $('#err').textContent = x.message; PW = ''; }
-  finally { btn.disabled = false; btn.textContent = 'Open dashboard'; }
-});
+function mount(root) {
+  root.innerHTML = `<form id="adm-login" class="card adm-login">
+    <h1>📊 Admin dashboard</h1>
+    <p class="mute">Site usage, games, every phone's progress and recommendations. Anonymous counts from phones that said yes: no names, voices or photos.</p>
+    <label>Admin password<input type="password" name="pw" autocomplete="current-password" required></label>
+    <button class="btn">Open dashboard</button>
+    <p class="adm-err" role="alert" id="adm-err"></p>
+  </form><div id="adm-dash" hidden></div>`;
+  if (DATA && PW) { $('#adm-login').hidden = true; $('#adm-dash').hidden = false; draw(); } // coming back to the page in the same tab
+  $('#adm-login').addEventListener('submit', async e => {
+    e.preventDefault(); PW = e.target.pw.value; $('#adm-err').textContent = '';
+    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Opening…';
+    try { await load(); $('#adm-login').hidden = true; $('#adm-dash').hidden = false; }
+    catch (x) { $('#adm-err').textContent = x.message; PW = ''; }
+    finally { btn.disabled = false; btn.textContent = 'Open dashboard'; }
+  });
+}
 async function load() {
-  const r = await fetch('api/usage', { headers: { Authorization: 'Bearer ' + PW }, cache: 'no-store' });
+  const r = await fetch('/api/usage', { headers: { Authorization: 'Bearer ' + PW }, cache: 'no-store' });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Could not load (' + r.status + ')');
   DATA = j.devices.map(enrich); draw();
@@ -106,9 +118,9 @@ function draw() {
   const P = DATA, T = totals(P), R = siteRecs(P, T), max = Math.max(1, ...T.daily.map(x => x.n));
   const kpi = (icon, t, v, sub, c) => `<div class="card kpi" style="--c:${c}"><span class="ic" aria-hidden="true">${icon}</span><div><span>${t}</span><b>${v}</b><small>${sub}</small></div></div>`;
   const gsort = [...T.games].sort((a, b) => b.days - a.days), gsum = Math.max(1, gsort.reduce((n, g) => n + g.days, 0));
-  $('#dash').innerHTML = `
+  $('#adm-dash').innerHTML = `
   <header class="top"><div><h1>Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'} 👋</h1><p class="mute">How Enkaji Play is being used. Updated ${new Date().toLocaleString()}.</p></div>
-    <div class="row"><button class="btn alt" id="reload">↻ Refresh</button><button class="btn alt" id="csv">⬇ Export CSV</button><button class="btn alt" id="out">Sign out</button></div></header>
+    <div class="row"><button class="btn alt" id="adm-reload">↻ Refresh</button><button class="btn alt" id="adm-csv">⬇ Export CSV</button><button class="btn alt" id="adm-out">Sign out</button></div></header>
   <section class="kpis">
     ${kpi('📱', 'Phones sharing', T.phones, `${T.new7} new this week`, 'var(--b)')}
     ${kpi('🔥', 'Active last 7 days', T.a7, `${T.phones ? pct(T.a7 / T.phones) : '0%'} of phones · ${T.a30} in 30 days`, 'var(--o)')}
@@ -123,7 +135,7 @@ function draw() {
     <div class="card"><div class="head"><h2>Who uses the phones</h2></div>
       ${split('Platform', T.by('plat'))}${split('Chosen role', T.by('role', ROLE))}${split('Maa mode', [['On', T.maa], ['Off', T.phones - T.maa]])}</div>
   </section>
-  <section class="grid2" id="games">
+  <section class="grid2" id="adm-games">
     <div class="card"><div class="head"><h2>Game share</h2><span class="mute small">by play-days</span></div><div class="donut-row">${donut(gsort, gsum)}
       <ul class="legend">${gsort.filter(g => g.days).map((g, i) => `<li><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(g.t)}<b>${g.days}</b><span>${pct(g.days / gsum)}</span></li>`).join('') || '<li class="mute">No games played yet</li>'}</ul></div></div>
     <div class="card"><div class="head"><h2>Levels reached</h2><span class="mute small">phones per level, of phones that played</span></div>
@@ -131,26 +143,26 @@ function draw() {
       ${gsort.map(g => `<tr><td>${esc(g.t)}${g.stuck ? ` <span class="tag warn" title="Played 4+ days without finishing Beginner">${g.stuck} stuck</span>` : ''}</td><td>${g.phones}</td>${g.lv.map(n => `<td><span class="meter"><i style="width:${g.phones ? 100 * n / g.phones : 0}%"></i></span>${n}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
   </section>
-  <section class="card" id="skills"><div class="head"><h2>Maa First skills</h2><span class="mute small">the adaptive game's estimate per child</span></div>
+  <section class="card" id="adm-skills"><div class="head"><h2>Maa First skills</h2><span class="mute small">the adaptive game's estimate per child</span></div>
     <div class="skills">${T.skills.map(k => `<div><b>${SKILLS[k.s]}</b><span class="mute small">${k.n} children</span><div class="stack" role="img" aria-label="${BANDS.map((b, i) => `${b[1]} ${k.bands[i]}`).join(', ')}">${k.bands.map((n, i) => n ? `<i class="b${i}" style="flex:${n}">${n}</i>` : '').join('') || '<em class="mute small">No data yet</em>'}</div></div>`).join('')}</div>
     <p class="mute small">🌱 Beginner · 🌿 Growing · 🌳 Strong · ⭐ Advanced. A guide from play, not a test.</p></section>
-  <section class="card" id="recs"><div class="head"><h2>💡 Recommendations</h2></div><ul class="recs">${R.map(([k, t]) => `<li class="${k}">${esc(t)}</li>`).join('')}</ul></section>
-  <section class="card" id="users"><div class="head"><h2>Users' progress</h2>
-    <div class="row"><input type="search" id="q" placeholder="Search id or game" aria-label="Search phones"><select id="f" aria-label="Filter by status"><option value="">All</option><option>Active</option><option>Slipping</option><option>Inactive</option></select></div></div>
-    <div class="tw"><table class="users"><thead><tr>${[['id', 'Phone'], ['plat', 'Platform'], ['role', 'Role'], ['last', 'Last seen'], ['dcount', 'Days'], ['stars', 'Stars'], ['ntried', 'Games'], ['beads', 'Beads'], ['top', 'Favourite'], ['status', 'Status']].map(([k, t]) => `<th><button data-sort="${k}">${t}${SORT.k === k ? (SORT.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div></section>`;
+  <section class="card" id="adm-recs"><div class="head"><h2>💡 Recommendations</h2></div><ul class="recs">${R.map(([k, t]) => `<li class="${k}">${esc(t)}</li>`).join('')}</ul></section>
+  <section class="card" id="adm-users"><div class="head"><h2>Users' progress</h2>
+    <div class="row"><input type="search" id="adm-q" placeholder="Search id or game" aria-label="Search phones"><select id="adm-f" aria-label="Filter by status"><option value="">All</option><option>Active</option><option>Slipping</option><option>Inactive</option></select></div></div>
+    <div class="tw"><table class="users"><thead><tr>${[['id', 'Phone'], ['plat', 'Platform'], ['role', 'Role'], ['last', 'Last seen'], ['dcount', 'Days'], ['stars', 'Stars'], ['ntried', 'Games'], ['beads', 'Beads'], ['top', 'Favourite'], ['status', 'Status']].map(([k, t]) => `<th><button data-sort="${k}">${t}${SORT.k === k ? (SORT.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody id="adm-rows"></tbody></table></div></section>`;
   rows();
-  $('#reload').onclick = () => load().catch(x => alert(x.message));
-  $('#csv').onclick = csv;
-  $('#out').onclick = () => { PW = ''; DATA = null; $('#dash').hidden = true; $('#dash').innerHTML = ''; $('#login').hidden = false; $('#login').reset(); };
-  $('#q').oninput = rows; $('#f').onchange = rows;
+  $('#adm-reload').onclick = () => load().catch(x => alert(x.message));
+  $('#adm-csv').onclick = csv;
+  $('#adm-out').onclick = () => { PW = ''; DATA = null; $('#adm-dash').hidden = true; $('#adm-dash').innerHTML = ''; $('#adm-login').hidden = false; $('#adm-login').reset(); };
+  $('#adm-q').oninput = rows; $('#adm-f').onchange = rows;
   document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort; SORT = { k, dir: SORT.k === k ? -SORT.dir : -1 }; draw(); });
 }
 const val = (p, k) => k === 'dcount' ? p.days.length : k === 'ntried' ? p.tried.length : k === 'top' ? GAMES[p.top] || '' : p[k] ?? '';
 function rows() {
-  const q = ($('#q')?.value || '').toLowerCase(), f = $('#f')?.value || '';
+  const q = ($('#adm-q')?.value || '').toLowerCase(), f = $('#adm-f')?.value || '';
   const list = DATA.filter(p => (!f || p.status === f) && (!q || p.id.includes(q) || p.tried.some(k => (GAMES[k] || k).toLowerCase().includes(q))))
     .sort((a, b) => { const x = val(a, SORT.k), y = val(b, SORT.k); return (x > y ? 1 : x < y ? -1 : 0) * SORT.dir; });
-  $('#rows').innerHTML = list.map(p => `<tr class="u"><td><code>${esc(p.id.slice(-6))}</code></td><td>${esc(p.plat)}</td><td>${ROLE[p.role] || '-'}</td><td>${esc(p.last)}<small class="mute"> ${p.idle}d ago</small></td><td>${p.days.length}</td><td>${p.stars}</td><td>${p.tried.length}</td><td>${p.beads}</td><td>${esc(GAMES[p.top] || '-')}</td><td><span class="st ${p.status}">${p.status}</span></td></tr>
+  $('#adm-rows').innerHTML = list.map(p => `<tr class="u"><td><code>${esc(p.id.slice(-6))}</code></td><td>${esc(p.plat)}</td><td>${ROLE[p.role] || '-'}</td><td>${esc(p.last)}<small class="mute"> ${p.idle}d ago</small></td><td>${p.days.length}</td><td>${p.stars}</td><td>${p.tried.length}</td><td>${p.beads}</td><td>${esc(GAMES[p.top] || '-')}</td><td><span class="st ${p.status}">${p.status}</span></td></tr>
     <tr class="more"><td colspan="10"><details><summary>Progress and recommendations</summary><div class="pd">
       <div><b>Games</b><ul>${p.tried.map(k => { const x = p.games[k]; return `<li>${esc(GAMES[k] || k)}: ${x.d} days · level ${['not finished', '🌱', '🌿', '🌳'][x.t]} · ${x.w[0] + x.w[1] + x.w[2]} wins</li>`; }).join('') || '<li class="mute">None yet</li>'}</ul></div>
       <div><b>Maa First skills</b><ul>${Object.entries(p.skills || {}).filter(([, s]) => s.n).map(([k, s]) => `<li>${SKILLS[k]}: ${band(s.th)} (${s.n} answers)</li>`).join('') || '<li class="mute">Not played yet</li>'}</ul>
@@ -176,3 +188,6 @@ function csv() {
   a.download = `enkaji-usage-${dstr(Date.now())}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 console.assert(band(-2) === 'Beginner' && band(2) === 'Advanced' && phoneRecs({ idle: 30, days: ['a'], games: {}, tried: [], acts: 0, skills: {} })[0].startsWith('Not seen'), 'admin rules');
+
+window.ADMIN = { mount };
+})();

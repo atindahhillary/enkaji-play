@@ -945,6 +945,21 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) syncUsage(); });
 
+// ---------- Admin dashboard (#/admin, not in the menu) ----------
+// admin.js and admin.css load only when this page opens, so children's pages carry none of it.
+// The Android app leaves them out, so there it points to the website.
+V.admin = () => window.EnkajiApp
+  ? `<div class="card center empty"><h2>📊 Admin dashboard</h2><p class="mute">Open it on the website: enkaji-play.vercel.app/admin</p></div>`
+  : `<div class="adm" id="adminRoot"><p class="mute">Loading the admin dashboard…</p></div>`;
+V.admin.after = () => {
+  if (window.EnkajiApp) return;
+  const go = () => window.ADMIN && $('#adminRoot') && ADMIN.mount($('#adminRoot'));
+  if (window.ADMIN) return go();
+  if (!$('link[href="admin.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'admin.css' }));
+  if (!$('script[src="admin.js"]')) document.body.append(Object.assign(document.createElement('script'), { src: 'admin.js', onload: go,
+    onerror: () => { const r = $('#adminRoot'); if (r) r.innerHTML = '<p class="mute">The admin dashboard needs internet. Try again when you are online.</p>'; } }));
+};
+
 // ---------- Router ----------
 function render() {
   speak.who = 'sanau'; // each page starts with Sanau; Naserian's games switch to the child's voice
