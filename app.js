@@ -906,7 +906,7 @@ V.progress = () => {
   <div class="card">${done.length ? done.map(id => `<div class="phrase"><a href="#/activity/${id}">${ACT[id].t}</a><span>${'⭐'.repeat(Math.min(S.done[id], 5))}</span></div>`).join('') : '<p class="mute" style="margin:0">None yet. Try Today\'s Brick Challenge on the Home page!</p>'}</div>
   <p class="small mute" style="margin-top:16px">Progress is saved on this phone only. Many children share one phone? These are family stars: count them together at the end of the week.</p>
   <div class="card share-set"><b>📊 Anonymous play counts</b> <span class="pill">${S.share ? 'Sharing' : 'Not sharing'}</span>
-    <p class="small mute" style="margin:6px 0 10px">Games played and levels reached help us improve Enkaji Play. No names, no voices, no photos.</p>
+    <p class="small mute" style="margin:6px 0 10px">Games played and levels reached help us improve Enkaji Play. No names, no voices, no photos. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">What is sent</a></p>
     <button class="btn alt" data-share="${S.share ? 0 : 1}">${S.share ? 'Stop sharing' : 'Share anonymous counts'}</button></div>
   <button class="btn alt" id="reset">Start again</button>`;
 };
@@ -925,6 +925,7 @@ const hideSilentListens = (root = document) => root.querySelectorAll('[data-say]
 // Sends play counts under a random id to api/usage.js for the admin dashboard. Never the child's name,
 // recordings, photos or anything typed. Off until someone taps "Yes, share"; one tap turns it off again.
 const USAGE_URL = location.host === 'appassets.androidplatform.net' ? 'https://enkaji-play.vercel.app/api/usage' : '/api/usage';
+const PRIVACY_URL = 'https://enkaji-play.vercel.app/SECURITY.md'; // absolute: the Android app serves no repo files
 function usageRecord() {
   S.uid = S.uid || [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
   const days = Object.keys(S.played).sort(), games = {};
@@ -944,7 +945,7 @@ function syncUsage(force) {
   fetch(USAGE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(usageRecord()), keepalive: true }).catch(() => {});
 }
 const shareCard = () => S.share === undefined ? `<div class="card share-ask"><b>📊 Help us improve Enkaji Play?</b>
-  <p class="small" style="margin:6px 0 10px">Share anonymous play counts: which games are played and levels reached. <b>No names, no voices, no photos.</b> You can turn it off on the Progress page.</p>
+  <p class="small" style="margin:6px 0 10px">Share anonymous play counts: which games are played and levels reached. <b>No names, no voices, no photos.</b> You can turn it off on the Progress page. <a href="${PRIVACY_URL}" target="_blank" rel="noopener">What is sent</a></p>
   <div class="row"><button class="btn" data-share="1">Yes, share</button><button class="btn alt" data-share="0">No thanks</button></div></div>` : '';
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-share]'); if (!b) return;
