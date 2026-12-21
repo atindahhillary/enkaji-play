@@ -10,8 +10,8 @@ version (web or Android APK) is affected. We aim to reply within 7 days.
 
 ## What data the app keeps
 
-Enkaji Play has no server, no accounts and no analytics. Everything stays on
-the device:
+Enkaji Play has no accounts, and nothing about a child ever leaves the phone.
+Everything below stays on the device:
 
 - Progress, settings and guide answers are kept in the browser's localStorage.
 - Voice recordings made with the microphone are kept in the browser's storage
@@ -20,6 +20,25 @@ the device:
   Permissions-Policy blocks the camera, location and other device features.
 
 Clearing the browser's site data, or uninstalling the app, deletes all of it.
+
+## The one thing that is sent, and only if you say yes
+
+A phone can choose to share anonymous play counts, so the people running the
+programme can see which games are used. It is off until someone taps
+"Yes, share" on the Home page, and one tap on the Progress page turns it off
+again. While it is on, the phone sends at most every ten minutes:
+
+- a random id made on that phone, which is not tied to a person, a login or a
+  device identifier
+- counts only: stars, badges, activities and labs finished, which games were
+  played on which days, and the levels reached
+- the role and reading level chosen in the guide, and whether the app is set
+  to Maa
+
+It never sends names, voice recordings, photos, or anything typed into the
+app. The server keeps only those fields and drops anything else it receives.
+The counts are read on a password-protected admin page and are stored in
+Upstash Redis. Saying no, or never answering, means nothing at all is sent.
 
 ## Checking the Android APK
 
