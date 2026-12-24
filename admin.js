@@ -6,7 +6,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GAMES = { copy: 'Copy the Model', cattle: 'Count the Cattle', beads: 'Bead Patterns', colour: 'Colour Hunt', market: "Ruth's Market", code: 'Code the Cow',
-  silabi: 'Silabi za Nyumbani', letters: 'Letter Sounds', herd: 'The Herd Comes and Goes', firewood: "Mama's Firewood", maafirst: 'Maa First',
+  silabi: 'Silabi za Nyumbani', letters: 'Letter Sounds', herd: 'The Herd Comes and Goes', firewood: "Mama's Firewood", maafirst: 'Maa First', feelings: 'How Do I Feel?', calm: 'Calm Like the Acacia', kind: 'Kind Hearts', share: 'Share Fairly', choose: 'Stop, Think, Choose',
   harvest: 'Sort the Harvest', milk: 'Milking Time', drum: 'Drum Echo' };
 const MAMA_GAMES = ['harvest', 'milk', 'drum'];
 const SKILLS = { num: 'Numbers (numeracy)', calc: 'Adding and taking away (computation)', mind: 'Memory and thinking (cognitive)' };

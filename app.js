@@ -91,6 +91,11 @@ const CBE = {
   letters: 'PP2-Grade 1 English Language Activities: letter-sound recognition',
   herd: 'Grade 1-2 Mathematical Activities: addition and subtraction within 10, then 20',
   firewood: 'Grade 2-3 Mathematical Activities: place value (tens and ones)',
+  feelings: 'Social and emotional learning: self-awareness. CBE core competency Self-efficacy; value Love; life skill knowing and naming feelings (in English and Kiswahili)',
+  calm: 'Social and emotional learning: self-management. CBE core competencies Self-efficacy and Learning to learn; value Peace; life skill coping with strong feelings',
+  kind: 'Social and emotional learning: social awareness and empathy. CBE core competencies Communication and collaboration, Citizenship; values Love and Respect',
+  share: 'Social and emotional learning: relationship skills, sharing and taking turns. CBE core competency Communication and collaboration; value Unity and fairness (Social justice); links to Mathematical Activities: equal groups',
+  choose: 'Social and emotional learning: responsible decision-making. CBE core competency Critical thinking and problem solving; values Responsibility and Integrity',
   maafirst: 'Supports PP1-Grade 1 Mathematical and Environmental Activities in the language of the catchment area first (numbers, adding and taking away, more and less, living things (animals) and non-living things, memory), then the Kiswahili and English words',
 };
 function playedGame(id) { const d = today(); S.played[d] = [...new Set([...(S.played[d] || []), id])]; save(); }
@@ -145,6 +150,12 @@ const GAMES = [
   { id: 'herd', t: 'The Herd Comes and Goes', k: 'o', c: '#B34700', d: 'Add and take away' },
   { id: 'firewood', t: "Mama's Firewood", k: 'y', c: '#6B5200', d: 'Tens and ones' },
   { id: 'maafirst', t: 'Maa First', k: 'g', c: '#1B5E20', d: 'Maths and science in Mama\'s language' },
+  // Feelings and Friends (social and emotional learning), shown in their own section (sel.js)
+  { id: 'feelings', t: 'How Do I Feel?', k: 'y', c: '#6B5200', d: 'Name feelings', sel: true },
+  { id: 'calm', t: 'Calm Like the Acacia', k: 'g', c: '#1B5E20', d: 'Breathe slowly', sel: true },
+  { id: 'kind', t: 'Kind Hearts', k: 'r', c: '#B71C1C', d: 'Notice and help', sel: true },
+  { id: 'share', t: 'Share Fairly', k: 'o', c: '#B34700', d: 'Everyone the same', sel: true },
+  { id: 'choose', t: 'Stop, Think, Choose', k: 'b', c: '#0D47A1', d: 'Wise choices', sel: true },
   { id: 'harvest', t: 'Sort the Harvest', k: 'g', c: '#1B5E20', d: 'Beans, maize, stones', mama: true },
   { id: 'milk', t: 'Milking Time', k: 'sky', c: '#01579B', d: 'Fill the cups, then stop', mama: true },
   { id: 'drum', t: 'Drum Echo', k: 'r', c: '#B71C1C', d: 'Listen and play it back', mama: true },
@@ -191,7 +202,7 @@ V.welcome = () => {
     <div class="l-art">${hero}</div>
   </section>
 
-  <section class="l-stats">${[[ACTIVITIES.length, 'brick activities'], [GAMES.length, 'talking games'], [STORIES.length, 'Mara stories'], [3, 'languages'], [6, 'bricks'], ['📶', 'works offline']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</section>
+  <section class="l-stats">${[[ACTIVITIES.length, 'brick activities'], [GAMES.filter(g => !g.sel).length, 'talking games'], [STORIES.length, 'Mara stories'], [3, 'languages'], [6, 'bricks'], ['📶', 'works offline']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</section>
 
   ${impactHook(true)}
   <div class="sec"><h2>${dot('r')}Something for everyone at home</h2></div>
@@ -312,7 +323,7 @@ V.home = () => {
     <a class="card stat" href="#/progress" style="--c:var(--r)"><span class="ic">🛡️</span><div><span>Badges</span><b>${S.badges.length}</b></div></a>
   </div>
   <div class="sec"><h2>${dot('o')}Games</h2><a href="#/games">View all →</a></div>
-  <div class="grid g5">${GAMES.filter(g => !g.mama).map(tile).join('')}</div>
+  <div class="grid g5">${GAMES.filter(g => !g.mama && !g.sel).map(tile).join('')}</div>
   <div class="grid g2" style="margin-top:16px">
     <div class="card goal"><h3>Today's Goal</h3><div class="row" style="justify-content:space-between"><span>${g1 ? '✅' : '⬜'} 1 game &nbsp; ${g2 ? '✅' : '⬜'} 1 brick challenge</span><b style="color:var(--brand)">${gn} / 2</b></div><div class="bar"><i style="width:${gn * 50}%"></i></div></div>
     <div class="card keep">${lambSVG()}<div><h3>Keep Going!</h3><p style="margin:0">${gn >= 2 ? 'Goal done! Kerri the Maasai sheep is proud of you!' : 'Play one game, then play with real bricks. Kerri is cheering!'}</p></div></div>
@@ -383,7 +394,8 @@ V.activity.after = id => {
   $('#didIt').onclick = () => { S.done[id] = (S.done[id] || 0) + 1; S.doneOn = S.doneOn || {}; S.doneOn[today()] = (S.doneOn[today()] || 0) + 1; save(); star(1, '⭐ Great playing together!'); if (Object.keys(S.done).length >= 5) badge('mama'); render(); };
 };
 
-V.games = () => `<h1>Games</h1><p class="mute">Short games for children 3-8, matched to the Kenyan CBE. Every game has three levels: 🌱 Beginner, 🌿 Intermediate, 🌳 Advanced. Finish a level to earn a bead for your collar!</p><div class="grid g5">${GAMES.filter(g => !g.mama).map(tile).join('')}</div>
+V.games = () => `<h1>Games</h1><p class="mute">Short games for children 3-8, matched to the Kenyan CBE. Every game has three levels: 🌱 Beginner, 🌿 Intermediate, 🌳 Advanced. Finish a level to earn a bead for your collar!</p><div class="grid g5">${GAMES.filter(g => !g.mama && !g.sel).map(tile).join('')}</div>
+  ${SEL.section()}
   <div class="sec"><h2>🤱🏾 Play with Mama</h2></div><div class="grid g5">${GAMES.filter(g => g.mama).map(tile).join('')}</div>
   <div class="card" style="margin-top:18px"><h3>For grown-ups</h3><p class="mute" style="margin:0">Screens are a treat, not the teacher. After each game, play the same idea with real bricks, stones or beads.</p></div>`;
 V.game = id => {

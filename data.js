@@ -332,6 +332,7 @@ const BADGES = [
   { id: 'together', t: 'Play Together', icon: '🤱🏾', how: 'Win 5 Mama and child games' },
   { id: 'coder', t: 'Little Coder', icon: '🤖', how: 'Code the cow to water 3 times' },
   { id: 'mama', t: 'Mama Champion', icon: '👩🏾', how: 'Do 5 home activities' },
+  { id: 'sel', t: 'Kind Heart', icon: '💛', how: 'Win 10 Feelings and Friends rounds' },
   { id: 'maafirst', t: 'Maa First', icon: '🗣️', how: 'Answer 10 Maa First questions' },
   { id: 'labs', t: 'Young Engineer', icon: '🔬', how: 'Record results in 3 Hands-on Labs' },
   { id: 'guide', t: 'My Own Plan', icon: '📝', how: 'Make your facilitator guide', fac: true },
