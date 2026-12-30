@@ -1044,4 +1044,7 @@ REC.ready.then(() => location.hash.includes('mothers') && render());
 const sndBtn = $('#sndBtn'), sndIcon = () => { sndBtn.textContent = SND.on ? '🔊' : '🔇'; sndBtn.setAttribute('aria-pressed', SND.on); };
 sndIcon(); sndBtn.onclick = () => { SND.toggle(); sndIcon(); toast(SND.on ? 'Sound on' : 'Sound off'); };
 // Offline: cache the site so it opens without signal in the Mara.
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.EnkajiApp) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.EnkajiApp) {
+  const fill = () => navigator.serviceWorker.ready.then(r => r.active.postMessage('fill')); // fetch any voices and pictures not on the phone yet (sw.js)
+  navigator.serviceWorker.register('sw.js').then(fill).catch(() => {}); addEventListener('online', fill);
+}
