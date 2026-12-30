@@ -1,6 +1,6 @@
 // Offline support: the Mara has weak signal, so cache the whole site after the first visit.
 // Bump VERSION on every deploy that changes files, so phones pick up the new copy.
-const VERSION = 'enkaji-v55';
+const VERSION = 'enkaji-v56';
 // Voices and pictures are most of the download, so they sit in their own cache that survives updates.
 // Rename MEDIA only when existing clips or pictures are replaced: every phone then downloads them all again.
 const MEDIA = 'enkaji-media-1', isMedia = p => /(^|\/)(voice\/[^/]+\.mp3|assets\/[^/]+)$/.test(p);
@@ -27,7 +27,7 @@ async function fill() {
   const c = await caches.open(MEDIA), have = new Set((await c.keys()).map(r => new URL(r.url).pathname)), left = FILES.filter(f => isMedia(f) && !have.has(new URL(f, location.href).pathname));
   let fails = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
-    while (left.length && fails < 8) { try { await c.add(left.shift()); } catch { fails++; } } // the signal is gone: carry on next time
+    while (left.length && fails < 8) { try { await c.add(new Request(left.shift(), { signal: AbortSignal.timeout(60000) })); } catch { fails++; } } // signal gone: carry on next time. The time limit frees downloads that hang when it drops.
   }));
 }
 self.addEventListener('message', e => { if (e.data === 'fill') e.waitUntil(filling = filling || fill().finally(() => { filling = null; })); });
