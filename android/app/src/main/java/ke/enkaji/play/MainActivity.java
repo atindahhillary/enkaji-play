@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
-        clear(shared()); // no photo or evidence pack is left behind from last time
+        clear(shared("camera"), 0); clear(shared("pack"), 3600000L); // nothing is left behind; a pack gets an hour to reach the app it was shared to
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
                 try {
                     if (params.isCaptureEnabled()) {
                         // The camera writes to the app's private cache, never to the phone's gallery.
-                        File dir = shared(); clear(dir);
+                        File dir = shared("camera"); clear(dir, 0);
                         camFile = new File(dir, "photo-" + System.currentTimeMillis() + ".jpg");
                         Uri out = uri(camFile);
                         Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, out);
@@ -127,8 +127,9 @@ public class MainActivity extends Activity {
         return u != null && "https".equals(u.getScheme()) && APP_HOST.equals(u.getHost());
     }
 
-    private File shared() { File d = new File(getCacheDir(), "shared"); d.mkdirs(); return d; }
-    private static void clear(File dir) { File[] old = dir.listFiles(); if (old != null) for (File f : old) f.delete(); }
+    private File shared(String sub) { File d = new File(getCacheDir(), "shared/" + sub); d.mkdirs(); return d; }
+    /** Deletes the files older than age milliseconds. */
+    private static void clear(File dir, long age) { File[] old = dir.listFiles(); if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() >= age) f.delete(); }
     private Uri uri(File f) { return FileProvider.getUriForFile(this, getPackageName() + ".files", f); }
 
     @Override
@@ -150,13 +151,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public synchronized void fileStart(String name) {
-            clear(shared());
-            file = new File(shared(), name.replaceAll("[^A-Za-z0-9._-]", "_"));
+            file = new File(shared("pack"), name.replaceAll("[^A-Za-z0-9._-]", "_"));
+            file.delete(); // the same day's earlier pack: start again, do not add to it
         }
 
         /** Called once a photo has been taken in, so the camera's original (faces not hidden) does not stay in the cache. */
         @JavascriptInterface
-        public void fileClear() { clear(shared()); }
+        public void fileClear() { clear(shared("camera"), 0); }
 
         @JavascriptInterface
         public synchronized void filePart(String base64) throws IOException {

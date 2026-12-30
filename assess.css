@@ -16,7 +16,7 @@
 .as-start:hover { transform: translateY(-3px); }
 .as-form { display: grid; gap: 14px; }
 .as-form label:not(.as-check), .as-com { display: grid; gap: 6px; font-weight: 700; }
-.as-form input:not([type=checkbox]), .as-com textarea { font: inherit; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; min-width: 0; }
+.as-form input:not([type=checkbox]), .as-com textarea, .as-com input { font: inherit; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; min-width: 0; }
 .as-check { display: flex; gap: 12px; align-items: flex-start; } .as-check input { width: 26px; height: 26px; flex: none; } .as-check small { display: block; }
 
 /* the path of ten small bricks: progress and a way to jump */

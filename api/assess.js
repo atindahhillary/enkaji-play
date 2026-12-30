@@ -2,7 +2,7 @@
 // POST: a phone whose facilitator switched sending on sends one finished assessment: a student NUMBER, a group label,
 //       the ratings, the practice results and the comment. Photos and voices never come here, only how many there are.
 //       { del: id } removes one that was deleted on the phone; the id is random and known only to that phone.
-// GET:  every assessment, with the admin password.
+// GET:  the assessments a page at a time (?c=cursor, next is 0 at the end), with the admin password.
 const { ready, redis, ipHash, authorised, foreign, preflight, body: readBody, int, pick } = require('./_store');
 
 const MAX_BODY = 8000, MAX_RECORDS = 50000, MAX_PER_HOUR = 400; // a whole school may share one address
@@ -54,10 +54,11 @@ module.exports = async (req, res) => {
       const ok = await authorised(req);
       if (ok === 'locked') return res.status(429).json({ error: 'Too many tries. Wait 15 minutes.' });
       if (!ok) return res.status(401).json({ error: 'Wrong password.' });
-      const [flat] = await redis([['HGETALL', KEY]]);
+      const cur = /[?&]c=(\d{1,20})\b/.exec(req.url || '');
+      const [[next, flat]] = await redis([['HSCAN', KEY, cur ? cur[1] : '0', 'COUNT', 1000]]);
       const records = [];
       for (let i = 1; i < (flat || []).length; i += 2) { try { records.push(JSON.parse(flat[i])); } catch {} }
-      return res.status(200).json({ records });
+      return res.status(200).json({ records, next: +next ? String(next) : '0' });
     }
     res.setHeader('Allow', 'GET, POST, OPTIONS');
     return res.status(405).json({ error: 'Use GET or POST.' });

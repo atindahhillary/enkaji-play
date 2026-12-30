@@ -15,7 +15,7 @@ const band = th => BANDS.filter(b => th >= b[0]).pop()[1];
 const ROLE = { child: 'Child', mama: 'Mama', leader: 'Facilitator', '': 'Not chosen' };
 const COLORS = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#29B6F6', '#8D6E63', '#00897B', '#C0CA33', '#F4511E', '#6D4C41', '#039BE5', '#7CB342', '#FFB300'];
 const DAY = 864e5, dstr = t => new Date(t).toISOString().slice(0, 10), ago = d => Math.round((Date.now() - Date.parse(d)) / DAY);
-let PW = '', DATA = null, ASM = [], SORT = { k: 'last', dir: -1 };
+let PW = '', DATA = null, ASM = [], ASMERR = '', SORT = { k: 'last', dir: -1 };
 
 function mount(root) {
   root.innerHTML = `<form id="adm-login" class="card adm-login">
@@ -36,7 +36,8 @@ function mount(root) {
 }
 async function load() {
   const get = async u => { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + PW }, cache: 'no-store' }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not load (' + r.status + ')'); return j; };
-  const j = await get('/api/usage'); ASM = (await get('/api/assess')).records; // one after the other: a wrong password counts as one try
+  const j = await get('/api/usage'); // after the first call: a wrong password counts as one try
+  try { const all = new Map(); let c = '0'; do { const p = await get('/api/assess?c=' + c); p.records.forEach(r => all.set(r.id, r)); c = p.next; } while (c !== '0'); ASM = [...all.values()]; ASMERR = ''; } catch (e) { ASM = []; ASMERR = e.message; }
   DATA = j.devices.map(enrich); draw();
 }
 
@@ -167,10 +168,10 @@ function assessments() {
   const hardest = prog.length ? ASSESS.TASKS.map((k, i) => [mean(prog, k), f.prog[i]]).sort((a, b) => a[0] - b[0]).slice(0, 3) : [];
   return `<section class="card" id="adm-assess"><div class="head"><h2>📋 Six Bricks assessments</h2>${ASM.length ? '<button class="btn alt" id="adm-acsv">⬇ Export assessments</button>' : ''}</div>
     ${ASM.length ? `<p class="mute small">${pre.length} before · ${post.length} after · ${pairs.length} children with both · ${prog.length} teacher evaluations. Photos and voices stay on the facilitators' phones.</p>
-    <table class="lv"><thead><tr><th>Skill (average, 1 to 5)</th><th>All before</th><th>Same children: before</th><th>after</th><th>Growth</th></tr></thead><tbody>${ASSESS.KEYS.map((k, i) => { const a = mean(A, k), b = mean(B, k); return `<tr><td>${esc(name(i))}</td><td>${n1(mean(pre, k))}</td><td>${n1(a)}</td><td>${n1(b)}</td><td>${a ? (b >= a ? '+' : '') + (b - a).toFixed(1) : '-'}</td></tr>`; }).join('')}</tbody></table>
+    <table class="lv"><thead><tr><th>Skill (average, 1 to 5)</th><th>All before</th><th>All after</th><th>Growth, children with both</th></tr></thead><tbody>${ASSESS.KEYS.map((k, i) => { const a = mean(A, k), b = mean(B, k); return `<tr><td>${esc(name(i))}</td><td>${n1(mean(pre, k))}</td><td>${n1(mean(post, k))}</td><td>${a ? a.toFixed(1) + ' → ' + b.toFixed(1) + ' (' + (b >= a ? '+' : '') + (b - a).toFixed(1) + ')' : '-'}</td></tr>`; }).join('')}</tbody></table>
     ${hardest.length ? `<p class="small"><b>Hardest for teachers:</b> ${hardest.map(([m, t]) => `${esc(t)} (${m.toFixed(1)})`).join(' · ')}</p>` : ''}
     ${ASM.some(r => r.comment) ? `<details><summary>Comments</summary><ul>${ASM.filter(r => r.comment).map(r => `<li>${r.kind === 'prog' ? 'Teacher' : 'Student #' + esc(r.student)}, ${esc(r.group)}: ${esc(r.comment)}</li>`).join('')}</ul></details>` : ''}`
-    : '<p class="mute">None sent yet. Facilitators do them on the Assess page and choose "Yes, send when online".</p>'}</section>`;
+    : ASMERR ? `<p class="adm-err">Assessments could not load: ${esc(ASMERR)}. The rest of the page is fine; try Refresh.</p>` : '<p class="mute">None sent yet. Facilitators do them on the Assess page and choose "Yes, send when online".</p>'}</section>`;
 }
 const val = (p, k) => k === 'dcount' ? p.days.length : k === 'ntried' ? p.tried.length : k === 'top' ? GAMES[p.top] || '' : p[k] ?? '';
 function rows() {

@@ -3,6 +3,7 @@
     <!-- The app runs fully offline from its own files. INTERNET is only for calls to https://enkaji-play.vercel.app/api/:
          Plan with AI, and play counts and assessment ratings if someone switched them on. Every page works with no signal. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /> <!-- so pages know when the signal is back -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
