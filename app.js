@@ -337,6 +337,7 @@ V.home = () => {
     <a class="card entry" href="#/bricks"><span class="em">🌈</span><div><h3>What is Six Bricks?</h3><p class="mute small" style="margin:0">The six colours, the rules and the Home Play Circle.</p></div></a>
     <a class="card entry" href="#/labs"><span class="em">🔬</span><div><h3>Hands-on Labs</h3><p class="mute small" style="margin:0">Ramps, pulleys, bridges and coding: online or with things from home.</p></div></a>
     <a class="card entry" href="#/guide"><span class="em">📝</span><div><h3>My Facilitator Guide</h3><p class="mute small" style="margin:0">Fill in your details and get a plan for your own group.</p></div></a>
+    <a class="card entry" href="#/assess"><span class="em">📋</span><div><h3>Brick Check</h3><p class="mute small" style="margin:0">Six Bricks assessments with games, photos and voice. Works without signal.</p></div></a>
     <a class="card entry" href="#/assistant"><span class="em">✨</span><div><h3>Plan with AI</h3><p class="mute small" style="margin:0">A play plan for literacy or numeracy, with tips to say to Mama. Needs internet.</p></div></a>
   </div>
   <div class="card home-apk" data-apk>${apkQR()}<div><h3 style="margin:0">📲 Get the Android app</h3><p class="mute" style="margin:4px 0 10px">Scan the code with another phone, or tap to download. It works without signal.</p><a class="btn" href="${APK_URL}" download="enkaji-play.apk">🤖 Download the APK</a></div></div>`;
@@ -862,7 +863,7 @@ const RUN = [
 V.training = () => `<h1>Training for Facilitators</h1>
   <p class="mute" style="max-width:720px">Six sessions, one for each brick colour, over three days. Each session ends with practice, a reflection and a short quiz that earns a badge.</p>
   <div class="grid g3">${RUN.map(([d, rows]) => `<div class="card run"><h3>${d}</h3>${rows.map(([t, x]) => `<div class="run-row"><b>${t}</b><span>${x}</span></div>`).join('')}</div>`).join('')}</div>
-  <div class="row" style="margin:14px 0"><a class="btn" href="#/cards">🖨️ Printable activity cards</a><a class="btn alt" href="#/guide">📝 Make my facilitator guide</a><a class="btn alt" href="#/assistant">✨ Plan with AI</a></div>
+  <div class="row" style="margin:14px 0"><a class="btn" href="#/cards">🖨️ Printable activity cards</a><a class="btn alt" href="#/guide">📝 Make my facilitator guide</a><a class="btn alt" href="#/assistant">✨ Plan with AI</a><a class="btn alt" href="#/assess">📋 Assess a child</a></div>
   <div class="sec"><h2>The six sessions</h2></div>
   <div class="grid g3">${MODULES.map(m => `<a class="card mod" href="#/module/${m.id}" style="--mc:${BRICK[m.c].hex}"><div class="row" style="justify-content:space-between">${pill(BRICK[m.c].hex, 'Session ' + m.id + ' · ' + BRICK[m.c].name)}${S.badges.includes('mod' + m.id) ? '🎓' : ''}</div><h3 style="margin-top:10px">${m.t}</h3><p class="mute small" style="margin:0">${m.sub}</p></a>`).join('')}</div>
 ` + `  <div class="sec"><h2>The Mama's Circle</h2><span class="pill">Monthly, under a tree</span></div>
@@ -969,6 +970,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) syncU
 // ---------- Admin dashboard (#/admin, not in the menu) ----------
 // admin.js and admin.css load only when this page opens, so children's pages carry none of it.
 // The Android app leaves them out, so there it points to the website.
+V.assess = () => '<div class="asx" id="assessRoot"></div>'; // Six Bricks assessments (assess.js)
+V.assess.after = arg => ASSESS.mount($('#assessRoot'), arg);
 V.admin = () => window.EnkajiApp
   ? `<div class="card center empty"><h2>📊 Admin dashboard</h2><p class="mute">Open it on the website: enkaji-play.vercel.app/admin</p></div>`
   : `<div class="adm" id="adminRoot"><p class="mute">Loading the admin dashboard…</p></div>`;

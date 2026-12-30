@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The app runs fully offline from its own files. INTERNET is only for Plan with AI,
-         which calls https://enkaji-play.vercel.app/api/assistant; every other page needs no signal. -->
+    <!-- The app runs fully offline from its own files. INTERNET is only for calls to https://enkaji-play.vercel.app/api/:
+         Plan with AI, and play counts and assessment ratings if someone switched them on. Every page works with no signal. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -30,5 +30,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Lets the camera write one photo into the app's cache, and lets the share sheet read the evidence pack. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

@@ -10,18 +10,39 @@ version (web or Android APK) is affected. We aim to reply within 7 days.
 
 ## What data the app keeps
 
-Enkaji Play has no accounts, and nothing about a child ever leaves the phone.
-Everything below stays on the device:
+Enkaji Play has no accounts. Nothing is sent from the phone unless someone
+switches it on (see the next section). Everything below stays on the device:
 
 - Progress, settings and guide answers are kept in the browser's localStorage.
 - Voice recordings made with the microphone are kept in the browser's storage
   on that phone or computer and are never uploaded.
-- The microphone is only used when you press record. The site's
-  Permissions-Policy blocks the camera, location and other device features.
+- Assessments made on the Assess page: ratings, comments, photos and voice
+  recordings. Photos and voice are off for a child until the facilitator
+  confirms that a parent or guardian agreed. Photos are made smaller, lose
+  their location data, and faces can be hidden before the photo is saved.
+- The microphone is only used when you press record. A photo is taken with the
+  phone's own camera app; the site's Permissions-Policy blocks direct camera
+  access, location and other device features.
 
 Clearing the browser's site data, or uninstalling the app, deletes all of it.
 
-## The one thing that is sent, and only if you say yes
+## What is sent, and only if you say yes
+
+### Assessment ratings
+
+It is off until a facilitator taps "Yes, send when online" on the Assess page.
+Then each finished assessment is sent when there is signal: the student number
+(numbers only, never a name), the school or group, the date, the ratings, the
+lessons counted, the game results, the written comment, and how many photos
+and recordings exist. Photos and voice recordings are never sent, and practice
+rounds are never sent. Deleting an assessment on the phone also deletes the
+sent copy, as soon as there is signal. The ratings are stored in Upstash Redis
+and read on the password-protected admin page.
+
+The facilitator can save an "evidence pack" file that holds the photos and
+recordings, and decides who receives it.
+
+### Anonymous play counts
 
 A phone can choose to share anonymous play counts, so the people running the
 programme can see which games are used. It is off until someone taps
@@ -35,8 +56,8 @@ again. While it is on, the phone sends at most every ten minutes:
 - the role and reading level chosen in the guide, and whether the app is set
   to Maa
 
-It never sends names, voice recordings, photos, or anything typed into the
-app. The server keeps only those fields and drops anything else it receives.
+The play counts never include names, voice recordings, photos, or anything
+typed into the app. The server keeps only those fields and drops anything else it receives.
 The counts are read on a password-protected admin page and are stored in
 Upstash Redis. Saying no, or never answering, means nothing at all is sent.
 

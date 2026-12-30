@@ -15,7 +15,7 @@ const band = th => BANDS.filter(b => th >= b[0]).pop()[1];
 const ROLE = { child: 'Child', mama: 'Mama', leader: 'Facilitator', '': 'Not chosen' };
 const COLORS = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#29B6F6', '#8D6E63', '#00897B', '#C0CA33', '#F4511E', '#6D4C41', '#039BE5', '#7CB342', '#FFB300'];
 const DAY = 864e5, dstr = t => new Date(t).toISOString().slice(0, 10), ago = d => Math.round((Date.now() - Date.parse(d)) / DAY);
-let PW = '', DATA = null, SORT = { k: 'last', dir: -1 };
+let PW = '', DATA = null, ASM = [], SORT = { k: 'last', dir: -1 };
 
 function mount(root) {
   root.innerHTML = `<form id="adm-login" class="card adm-login">
@@ -35,9 +35,8 @@ function mount(root) {
   });
 }
 async function load() {
-  const r = await fetch('/api/usage', { headers: { Authorization: 'Bearer ' + PW }, cache: 'no-store' });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Could not load (' + r.status + ')');
+  const get = async u => { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + PW }, cache: 'no-store' }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not load (' + r.status + ')'); return j; };
+  const j = await get('/api/usage'); ASM = (await get('/api/assess')).records; // one after the other: a wrong password counts as one try
   DATA = j.devices.map(enrich); draw();
 }
 
@@ -146,6 +145,7 @@ function draw() {
   <section class="card" id="adm-skills"><div class="head"><h2>Maa First skills</h2><span class="mute small">the adaptive game's estimate per child</span></div>
     <div class="skills">${T.skills.map(k => `<div><b>${SKILLS[k.s]}</b><span class="mute small">${k.n} children</span><div class="stack" role="img" aria-label="${BANDS.map((b, i) => `${b[1]} ${k.bands[i]}`).join(', ')}">${k.bands.map((n, i) => n ? `<i class="b${i}" style="flex:${n}">${n}</i>` : '').join('') || '<em class="mute small">No data yet</em>'}</div></div>`).join('')}</div>
     <p class="mute small">🌱 Beginner · 🌿 Growing · 🌳 Strong · ⭐ Advanced. A guide from play, not a test.</p></section>
+  ${assessments()}
   <section class="card" id="adm-recs"><div class="head"><h2>💡 Recommendations</h2></div><ul class="recs">${R.map(([k, t]) => `<li class="${k}">${esc(t)}</li>`).join('')}</ul></section>
   <section class="card" id="adm-users"><div class="head"><h2>Users' progress</h2>
     <div class="row"><input type="search" id="adm-q" placeholder="Search id or game" aria-label="Search phones"><select id="adm-f" aria-label="Filter by status"><option value="">All</option><option>Active</option><option>Slipping</option><option>Inactive</option></select></div></div>
@@ -153,9 +153,24 @@ function draw() {
   rows();
   $('#adm-reload').onclick = () => load().catch(x => alert(x.message));
   $('#adm-csv').onclick = csv;
+  if ($('#adm-acsv')) $('#adm-acsv').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ASSESS.csv(ASM.map(r => ({ ...r, done: 1 })))], { type: 'text/csv' })); a.download = `enkaji-assessments-${dstr(Date.now())}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   $('#adm-out').onclick = () => { PW = ''; DATA = null; $('#adm-dash').hidden = true; $('#adm-dash').innerHTML = ''; $('#adm-login').hidden = false; $('#adm-login').reset(); };
   $('#adm-q').oninput = rows; $('#adm-f').onchange = rows;
   document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort; SORT = { k, dir: SORT.k === k ? -SORT.dir : -1 }; draw(); });
+}
+// ---------- Six Bricks assessments (SNaPCLaP) sent by facilitators ----------
+function assessments() {
+  const by = k => ASM.filter(r => r.kind === k), pre = by('pre'), post = by('post'), prog = by('prog'), key = r => r.group.toLowerCase() + '|' + +r.student;
+  const mean = (l, k) => l.length ? l.reduce((n, r) => n + r.ratings[k], 0) / l.length : 0, f = SNAP.en;
+  const pairs = post.map(b => [pre.find(a => key(a) === key(b)), b]).filter(p => p[0]), A = pairs.map(p => p[0]), B = pairs.map(p => p[1]); // growth compares the same children only
+  const name = i => f.sub[i] || f.areas[ASSESS.ITEMS[i].area] + (['nc', 'lc'].includes(ASSESS.KEYS[i]) ? ' (cognitive)' : ''), n1 = x => x ? x.toFixed(1) : '-';
+  const hardest = prog.length ? ASSESS.TASKS.map((k, i) => [mean(prog, k), f.prog[i]]).sort((a, b) => a[0] - b[0]).slice(0, 3) : [];
+  return `<section class="card" id="adm-assess"><div class="head"><h2>📋 Six Bricks assessments</h2>${ASM.length ? '<button class="btn alt" id="adm-acsv">⬇ Export assessments</button>' : ''}</div>
+    ${ASM.length ? `<p class="mute small">${pre.length} before · ${post.length} after · ${pairs.length} children with both · ${prog.length} teacher evaluations. Photos and voices stay on the facilitators' phones.</p>
+    <table class="lv"><thead><tr><th>Skill (average, 1 to 5)</th><th>All before</th><th>Same children: before</th><th>after</th><th>Growth</th></tr></thead><tbody>${ASSESS.KEYS.map((k, i) => { const a = mean(A, k), b = mean(B, k); return `<tr><td>${esc(name(i))}</td><td>${n1(mean(pre, k))}</td><td>${n1(a)}</td><td>${n1(b)}</td><td>${a ? (b >= a ? '+' : '') + (b - a).toFixed(1) : '-'}</td></tr>`; }).join('')}</tbody></table>
+    ${hardest.length ? `<p class="small"><b>Hardest for teachers:</b> ${hardest.map(([m, t]) => `${esc(t)} (${m.toFixed(1)})`).join(' · ')}</p>` : ''}
+    ${ASM.some(r => r.comment) ? `<details><summary>Comments</summary><ul>${ASM.filter(r => r.comment).map(r => `<li>${r.kind === 'prog' ? 'Teacher' : 'Student #' + esc(r.student)}, ${esc(r.group)}: ${esc(r.comment)}</li>`).join('')}</ul></details>` : ''}`
+    : '<p class="mute">None sent yet. Facilitators do them on the Assess page and choose "Yes, send when online".</p>'}</section>`;
 }
 const val = (p, k) => k === 'dcount' ? p.days.length : k === 'ntried' ? p.tried.length : k === 'top' ? GAMES[p.top] || '' : p[k] ?? '';
 function rows() {
